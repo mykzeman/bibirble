@@ -28,6 +28,8 @@ void PersistenceManager::Load() {
         json data;
         file >> data;
         m_lastPlayedDaily = data.value("lastPlayedDaily", "");
+        m_lastDailyText = data.value("lastDailyText", "");
+        m_lastDailyReference = data.value("lastDailyReference", "");
         if (data.contains("lastSeed") && !data["lastSeed"].is_null()) {
             m_lastSeed = data["lastSeed"].get<int64_t>();
             m_hasLastSeed = true;
@@ -43,6 +45,10 @@ void PersistenceManager::Load() {
 void PersistenceManager::Save() const {
     json data;
     data["lastPlayedDaily"] = m_lastPlayedDaily;
+    if (!m_lastDailyText.empty()) {
+        data["lastDailyText"] = m_lastDailyText;
+        data["lastDailyReference"] = m_lastDailyReference;
+    }
     if (m_hasLastSeed) {
         data["lastSeed"] = m_lastSeed;
     }
@@ -57,6 +63,12 @@ void PersistenceManager::Save() const {
 
 void PersistenceManager::SetLastPlayedDaily(const std::string& localDateString) {
     m_lastPlayedDaily = localDateString;
+    Save();
+}
+
+void PersistenceManager::SetLastDailyAnswer(const std::string& text, const std::string& reference) {
+    m_lastDailyText = text;
+    m_lastDailyReference = reference;
     Save();
 }
 
