@@ -275,3 +275,10 @@ Settings has a Bible version picker: World English Bible (default), King James V
   the web keeps in its hard mode guide: in Hard Mode a tan book means the same writer.
 - It pops up once, on the first game of any mode (`ShowColourGuideOnce`; PersistenceManager saves
   `seenColourGuide`). The game's "What the colours mean" button, above the rows, opens it any time.
+
+## Brown app icon
+
+- The app icon's book is brown (#7a4b26, the same brown as a right clue) instead of green, like the web
+  version's. `icons/bibirble.svg`, `bibirble.png` and `bibirble.ico` (256 to 16 px) were made again from
+  Bibirble-web's `icons/icon.svg`.
+- The Credits no longer name another game.

@@ -212,7 +212,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   only never includes them.
 - **Bible order**: the book dropdown lists books Genesis to Revelation.
 - **Persistence**: once-a-day lockout for Daily mode and last-used seed are remembered between launches.
-- **Share**: a spoiler-free Wordle-style emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
+- **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
   the clipboard (the same text as the web version).
 
 ## Notes and known issues

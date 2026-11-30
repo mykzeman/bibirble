@@ -153,7 +153,6 @@ void SettingsScreen::SetupUi() {
              "version from eBible.org (via the Free Use Bible API, bible.helloao.org).",
              "\xF0\x9F\x94\xA4 Story puzzle words: the ENABLE word list (public domain).",
              "\xF0\x9F\x8E\xA8 App icon and original game: Bibirble for the web.",
-             "\xF0\x9F\x9F\xA9 Inspired by Wordle.",
              "\xF0\x9F\x9B\xA0 Built with wxWidgets and JSON for Modern C++ (nlohmann/json) by Niels Lohmann.",
          }) {
         WrappingText* item = new WrappingText(credits, wxString::FromUTF8(line));

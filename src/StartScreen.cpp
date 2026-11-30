@@ -138,7 +138,8 @@ void StartScreen::SetupUi() {
     addItems({
         "New colours: brown means right, tan means close (the same area, or "
         "a digit in the wrong place) and black means wrong, like the web "
-        "version. The book box now shows its colour on Windows too.",
+        "version. The book box now shows its colour on Windows too, and the "
+        "app icon is brown.",
         "Submit key: Submit now sits on the number keys, under Del. Once the "
         "game is over it turns into one big Share key.",
         "Colour guide: a pop-up on your first game shows what brown, tan and "
