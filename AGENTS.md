@@ -52,6 +52,8 @@ When modifying book categories, update ALL of them identically. Hard mode's auth
 C:\vcpkg\vcpkg install wxwidgets zlib nlohmann-json --triplet x64-windows-static
 ```
 
+CI: `.github/workflows/windows-build.yml` runs `build.ps1` and `story_tests` on GitHub's Windows machine for every push, and saves `Bibirble.exe` as the run's `Bibirble-windows` artifact.
+
 ### Linux/macOS Development
 ```bash
 ./build.sh Release

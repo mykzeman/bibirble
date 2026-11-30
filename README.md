@@ -57,6 +57,10 @@ CMakeLists.txt              # Build configuration
 
 ## Build Instructions
 
+### Windows exe without building
+
+Every push builds `Bibirble.exe` on GitHub (`.github/workflows/windows-build.yml`). Open the repo's Actions tab, pick a "Windows build" run and download `Bibirble-windows`.
+
 ### Windows (CMake with MinGW)
 
 ```powershell
