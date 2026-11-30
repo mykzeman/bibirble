@@ -447,8 +447,13 @@ void BibirbleWindow::ShowGamePanel() { ShowOnly(m_gamePanel); }
 
 void BibirbleWindow::OnStartDaily() {
     if (m_persistence.GetLastPlayedDaily() == GetTodayLocalDateString()) {
-        wxMessageBox("You already played today! Come back tomorrow.",
-                    "Bibirble", wxOK | wxICON_INFORMATION);
+        // Show today's solved verse again (saved when the Daily was finished).
+        wxString message = "You already played today! Come back tomorrow.";
+        if (!m_persistence.GetLastDailyText().empty()) {
+            message = wxString::FromUTF8(m_persistence.GetLastDailyText()) + "\n\n- " +
+                      wxString::FromUTF8(m_persistence.GetLastDailyReference()) + "\n\n" + message;
+        }
+        wxMessageBox(message, "Bibirble", wxOK | wxICON_INFORMATION);
         return;
     }
     m_settingsReturnTo = ReturnScreen::Game;
@@ -565,7 +570,7 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
         GetTodayLocalDate(year, month, day);
         idx = candidates[PickChristmasDailyPosition((int)candidates.size(), special, year, day)];
     } else {
-        idx = candidates[PickIndexFromSeed(seed, (int)candidates.size())];
+        idx = m_data.pickByKey(seed, candidates);
     }
     // Only offer books that can be the answer in this game's verse pool.
     m_allBooks = m_data.getBooks(candidates);
@@ -747,6 +752,10 @@ void BibirbleWindow::OnSubmit(wxCommandEvent& event) {
         Bind(wxEVT_BUTTON, &BibirbleWindow::OnShare, this, wxID_OK);
 
         if (m_state.mode == GameMode::Daily) {
+            const Verse& v = m_state.targetVerse;
+            m_persistence.SetLastDailyAnswer(v.text,
+                BibleData::BookDisplayName(v.book) + " " + std::to_string(v.chapter) + ":" +
+                std::to_string(v.verse) + " (" + m_data.version().shortName + ")");
             m_persistence.SetLastPlayedDaily(GetTodayLocalDateString());
         }
 

@@ -32,6 +32,12 @@ int64_t SeedFromText(const std::string& text);
 // JS: pickIndexFromSeed(seed, length) -- exactly one RNG call on MixSeed(seed)
 int PickIndexFromSeed(int64_t seed, int length);
 
+// JS: pickByKey's score -- a verse's score for this seed, from its World
+// English Bible reference ("john 3:16"). The highest score wins, so a seed
+// picks the same verse in every Bible version, and nearby seeds land on
+// unrelated verses: MixSeed(MixSeed(seed) ^ HashStringToInt(key)).
+uint32_t VerseScore(int64_t seed, const std::string& key);
+
 // JS: getLocalDateKey() -- YYYY-MM-DD on the player's own calendar, so the
 // Daily resets at their own midnight, like Wordle.
 std::string GetTodayLocalDateString();

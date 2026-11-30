@@ -52,6 +52,10 @@ int PickIndexFromSeed(int64_t seed, int length) {
     return static_cast<int>(std::floor(random.Next() * length));
 }
 
+uint32_t VerseScore(int64_t seed, const std::string& key) {
+    return MixSeed(MixSeed(seed) ^ static_cast<uint32_t>(HashStringToInt(key)));
+}
+
 void GetTodayLocalDate(int& year, int& month, int& day) {
     std::time_t t = std::time(nullptr);
     std::tm localTm{};

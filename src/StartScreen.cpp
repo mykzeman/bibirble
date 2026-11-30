@@ -136,6 +136,10 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Same seed, any Bible: a seed (and the Daily) now gives the same "
+        "verse in every Bible version that has it.",
+        "Daily done: opening the Daily after finishing it shows that day's "
+        "verse again.",
         "New colours: brown means right, tan means close (the same area, or "
         "a digit in the wrong place) and black means wrong, like the web "
         "version. The book box now shows its colour on Windows too, and the "
