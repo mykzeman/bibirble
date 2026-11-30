@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <string>
 #include <vector>
 #include <map>
@@ -57,6 +59,10 @@ public:
     // Verses a new game can pick from: the Useful pool (or every verse),
     // minus mature (R18) verses unless allowMature is set.
     std::vector<int> getCandidateIndices(bool usefulOnly, bool allowMature) const;
+    // The candidate this seed picks: the verse with the highest VerseScore
+    // for its World English Bible reference, so a seed gives the same verse
+    // in every Bible version. Matches pickByKey in Bibirble-web's data.js.
+    int pickByKey(int64_t seed, const std::vector<int>& candidates) const;
     // Books in the dataset, in traditional order (Genesis to Revelation).
     std::vector<std::string> getAllBooks() const;
     // Books that have at least one of the given verses (e.g. a game's

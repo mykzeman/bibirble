@@ -2,6 +2,7 @@
 #include "UsefulVerses.h"
 #include "ChristmasVerses.h"
 #include "EmbeddedData.h"
+#include "SeededRandom.h"
 #include <fstream>
 #include <cmath>
 #include <algorithm>
@@ -412,4 +413,21 @@ std::string BibleData::getBookAuthor(const std::string& book) {
         }
     }
     return "";
+}
+
+int BibleData::pickByKey(int64_t seed, const std::vector<int>& candidates) const {
+    int best = -1;
+    int64_t bestScore = -1;
+    for (int i : candidates) {
+        const Verse& v = m_verses[i];
+        if (!v.hasStdRef) continue;
+        const uint32_t score = VerseScore(
+            seed, v.book + " " + std::to_string(v.stdChapter) + ":" + std::to_string(v.stdVerse));
+        if (static_cast<int64_t>(score) > bestScore) {
+            best = i;
+            bestScore = score;
+        }
+    }
+    if (best != -1 || candidates.empty()) return best;
+    return candidates[PickIndexFromSeed(seed, static_cast<int>(candidates.size()))];
 }

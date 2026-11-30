@@ -1,0 +1,49 @@
+# Builds Bibirble.exe on Windows (static: one file, no DLLs) and runs the
+# Story Mode tests. The exe is saved as the run's "Bibirble-windows" artifact.
+name: Windows build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      # Built wxWidgets packages, so later runs skip the long wxWidgets build.
+      - uses: actions/cache/restore@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install wxwidgets zlib nlohmann-json --triplet x64-windows-static
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # Saved even if a later step fails, so a fix doesn't rebuild wxWidgets.
+      - uses: actions/cache/save@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+        continue-on-error: true
+
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT
+
+      - name: Story Mode tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bibirble-windows
+          path: build/Release/Bibirble.exe
+          if-no-files-found: error
