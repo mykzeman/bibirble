@@ -6,6 +6,10 @@
 
 #include "GuessColor.h"
 
+// The book dropdown: draws itself so its clue colour shows on every
+// platform (a native read-only wxComboBox ignores its colours on Windows).
+class BookPicker;
+
 class GameRow : public wxPanel {
 public:
     explicit GameRow(wxWindow* parent, const wxArrayString& books);
@@ -34,7 +38,7 @@ public:
     void Reset();
 
 private:
-    wxComboBox* m_bookSelect;
+    BookPicker* m_bookSelect;
     wxTextCtrl* m_c1;
     wxTextCtrl* m_c2;
     wxTextCtrl* m_v1;

@@ -1,6 +1,61 @@
 #include "GameRow.h"
 
+#include <wx/odcombo.h>
+
 #include "BibleData.h"
+#include "Theme.h"
+
+// A read-only book list that paints its own box, so the clue colour fills it
+// on Windows, Linux and macOS alike. A native read-only wxComboBox (and
+// wxChoice) is drawn by Windows itself, which ignores SetBackgroundColour:
+// the book's colour never showed there.
+class BookPicker : public wxOwnerDrawnComboBox {
+public:
+    BookPicker(wxWindow* parent, const wxArrayString& books)
+        : wxOwnerDrawnComboBox(parent, wxID_ANY, "", wxDefaultPosition, wxDefaultSize, books, wxCB_READONLY) {}
+
+    void SetClue(const wxColour& background, const wxColour& text) {
+        m_clueBackground = background;
+        m_clueText = text;
+        Refresh();
+    }
+
+    void ClearClue() { SetClue(wxNullColour, wxNullColour); }
+
+    // The picked book's name, or "" (GetStringSelection is ambiguous here: the
+    // text box part has one too).
+    wxString PickedName() const {
+        const int i = GetSelection();
+        return i == wxNOT_FOUND ? wxString() : GetString(i);
+    }
+
+protected:
+    void OnDrawBackground(wxDC& dc, const wxRect& rect, int item, int flags) const override {
+        wxOwnerDrawnComboBox::OnDrawBackground(dc, rect, item, flags);
+        // The closed box (not the open list) shows the clue, even while it
+        // has focus, which would otherwise paint it in the highlight colour.
+        if ((flags & wxODCB_PAINTING_CONTROL) && m_clueBackground.IsOk()) {
+            dc.SetBrush(wxBrush(m_clueBackground));
+            dc.SetPen(wxPen(m_clueBackground));
+            dc.DrawRectangle(rect);
+            dc.SetTextForeground(m_clueText);
+        }
+    }
+
+    // Book names centred top to bottom, in the box and in the open list.
+    void OnDrawItem(wxDC& dc, const wxRect& rect, int item, int flags) const override {
+        if (item == wxNOT_FOUND) return;
+        const int x = rect.x + ((flags & wxODCB_PAINTING_CONTROL) ? GetMargins().x : FromDIP(4));
+        dc.DrawText(GetString(item), x, rect.y + (rect.height - dc.GetCharHeight()) / 2);
+    }
+
+    // Roomier list rows, easier to tap than the default.
+    wxCoord OnMeasureItem(size_t) const override { return GetCharHeight() + FromDIP(10); }
+
+private:
+    wxColour m_clueBackground;
+    wxColour m_clueText;
+};
 
 GameRow::GameRow(wxWindow* parent, const wxArrayString& books)
     : wxPanel(parent) {
@@ -20,15 +75,14 @@ void GameRow::SetupUi(const wxArrayString& books) {
     wxBoxSizer* layout = new wxBoxSizer(wxHORIZONTAL);
     
     // Book Dropdown
-    m_bookSelect = new wxComboBox(this, wxID_ANY, "", wxDefaultPosition, 
-                                   wxDefaultSize, books, wxCB_READONLY);
+    m_bookSelect = new BookPicker(this, books);
     m_bookSelect->SetMinSize(FromDIP(wxSize(110, 36)));
     m_bookSelect->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& event) {
         if (m_isBookLocked) {
             m_bookSelect->SetStringSelection(m_lockedBookSelection);
             return;
         }
-        m_lockedBookSelection = m_bookSelect->GetStringSelection();
+        m_lockedBookSelection = m_bookSelect->PickedName();
         event.Skip();
     });
     // Everything stretches with the window: the book list gets the most
@@ -63,7 +117,7 @@ void GameRow::SetupUi(const wxArrayString& books) {
 void GameRow::setDisabled(bool disabled) {
     if (!disabled) {
         m_isBookLocked = false;
-        m_lockedBookSelection = m_bookSelect->GetStringSelection();
+        m_lockedBookSelection = m_bookSelect->PickedName();
     }
 
     m_bookSelect->Enable(!disabled);
@@ -78,7 +132,7 @@ void GameRow::setDisabled(bool disabled) {
 }
 
 bool GameRow::isComplete() const {
-    if (m_bookSelect->GetStringSelection().IsEmpty()) return false;
+    if (m_bookSelect->PickedName().IsEmpty()) return false;
     if (m_c1->GetValue().IsEmpty()) return false;
     if (m_c2->GetValue().IsEmpty()) return false;
     if (m_v1->GetValue().IsEmpty()) return false;
@@ -89,7 +143,7 @@ bool GameRow::isComplete() const {
 std::string GameRow::getBook() const {
     // The dropdown shows tidy names ("1 Samuel"); the game uses dataset keys.
     return BibleData::BookKeyFromDisplayName(
-        std::string(m_bookSelect->GetStringSelection().utf8_str()));
+        std::string(m_bookSelect->PickedName().utf8_str()));
 }
 
 std::vector<std::string> GameRow::getDigits() const {
@@ -103,44 +157,25 @@ std::vector<std::string> GameRow::getDigits() const {
 
 namespace {
 void ApplyGuessColor(wxWindow* ctrl, GuessColor color) {
-    wxColour bgColor;
-    wxColour fgColor(*wxBLACK);
-
-    switch (color) {
-        case GuessColor::Green:
-            bgColor = *wxGREEN;
-            fgColor = *wxWHITE;
-            break;
-        case GuessColor::Yellow:
-            bgColor = *wxYELLOW;
-            fgColor = *wxBLACK;
-            break;
-        case GuessColor::Gray:
-        default:
-            bgColor = *wxLIGHT_GREY;
-            fgColor = *wxBLACK;
-            break;
-    }
-
-    ctrl->SetBackgroundColour(bgColor);
-    ctrl->SetForegroundColour(fgColor);
+    ctrl->SetBackgroundColour(Theme::ClueColour(color));
+    ctrl->SetForegroundColour(Theme::ClueTextColour(color));
     ctrl->Refresh();
 }
 }  // namespace
 
 void GameRow::setBookColor(GuessColor color) {
-    ApplyGuessColor(m_bookSelect, color);
+    m_bookSelect->SetClue(Theme::ClueColour(color), Theme::ClueTextColour(color));
 }
 
 void GameRow::SetBooks(const wxArrayString& books) {
-    wxString current = m_bookSelect->GetStringSelection();
+    wxString current = m_bookSelect->PickedName();
     m_bookSelect->Set(books);
     if (books.size() == 1) {
         m_bookSelect->SetSelection(0);
     } else if (!current.IsEmpty()) {
         m_bookSelect->SetStringSelection(current);
     }
-    m_lockedBookSelection = m_bookSelect->GetStringSelection();
+    m_lockedBookSelection = m_bookSelect->PickedName();
 }
 
 void GameRow::setDigitColors(const std::vector<GuessColor>& colors) {
@@ -165,9 +200,7 @@ void GameRow::Reset() {
     m_v1->Clear();
     m_v2->Clear();
 
-    m_bookSelect->SetBackgroundColour(wxNullColour);
-    m_bookSelect->SetForegroundColour(wxNullColour);
-    m_bookSelect->Refresh();
+    m_bookSelect->ClearClue();
     for (auto* ctrl : {m_c1, m_c2, m_v1, m_v2}) {
         ctrl->SetBackgroundColour(wxNullColour);
         ctrl->SetForegroundColour(wxNullColour);
@@ -179,7 +212,7 @@ void GameRow::Reset() {
 
 void GameRow::lockSubmitted() {
     m_isBookLocked = true;
-    m_lockedBookSelection = m_bookSelect->GetStringSelection();
+    m_lockedBookSelection = m_bookSelect->PickedName();
 
     // Keep controls visually enabled so custom result colours remain visible.
     m_bookSelect->Enable(true);

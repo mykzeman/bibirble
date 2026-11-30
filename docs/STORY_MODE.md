@@ -114,13 +114,13 @@ A blank is written `{{answer}}` or `{{answer|hint}}`, and a text can have any nu
 
 How a puzzle plays:
 - The text shows the blank as `[ _ _ _ ]` (one `_` per letter); blanks are solved in order.
-- It's **Wordle-style**: guess a word of the right length and each letter turns green (right spot),
-  yellow (in the word elsewhere) or gray (not in the word). Repeated letters count like Wordle.
+- It's **Wordle-style**: guess a word of the right length and each letter turns brown (right spot),
+  tan (in the word elsewhere) or black (not in the word). Repeated letters count like Wordle.
 - Guesses can be typed on the computer keyboard or on an **on-screen QWERTY keyboard** (with Enter and
-  Del). Like Wordle's, its keys turn green/yellow/gray as letters are tried, and reset for the next
+  Del). Like Wordle's, its keys turn brown/tan/black as letters are tried, and reset for the next
   blank.
-- On a level played in **Hard Mode**, the puzzles use Wordle's hard mode too: green letters must stay
-  in their spot and every yellow letter must be used in later guesses (`WordHardModeViolation`).
+- On a level played in **Hard Mode**, the puzzles use Wordle's hard mode too: brown letters must stay
+  in their spot and every tan letter must be used in later guesses (`WordHardModeViolation`).
 - **Unlimited guesses**, and the puzzle is **required to continue**: Continue only appears once
   every blank is solved. "Back to map" leaves the attempt saved, and the same story comes back on
   Continue.
@@ -434,6 +434,6 @@ The first level (`"tutorial": true` on `creation.eden`) is the tutorial. It's pr
 Genesis 1:1, 1:16 and 2:7 with `"fixedOrder": true`, so every player gets those verses in that order, each one
 right after the story text it matches (creation, the sun and moon, God forming man from the dust). While it's played, a tip bar under the
 Story bar shows the next step from the game's state (`BibirbleWindow::UpdateTutorialTip`): read the verse and
-pick a book, type the chapter and verse digits, press Enter or Submit Answer, then what *this* guess's colours
-mean (book green/yellow/gray, how many digits were green or yellow), the number keys' colours and the 7 tries;
+pick a book, type the chapter and verse digits, press Enter or the Submit key, then what *this* guess's colours
+mean (book brown/tan/black, how many digits were brown or tan), the number keys' colours and the 7 tries;
 verse 2 explains stars and passing, verse 3 unlocking. "Skip tips" hides it for the session.

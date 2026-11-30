@@ -247,15 +247,6 @@ void BibirbleWindow::SetupGamePanel(wxBoxSizer* parentLayout) {
         }
     }
 
-    // Submit Button
-    m_submitBtn = new wxButton(scrollArea, wxID_OK, "Submit Answer");
-    m_submitBtn->SetBackgroundColour(Theme::Accent());
-    m_submitBtn->SetForegroundColour(Theme::AccentText());
-    m_submitBtn->SetMinSize(wxSize(-1, 50));
-    wxFont btnFont(16, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
-    m_submitBtn->SetFont(btnFont);
-    m_rowsSizer->Add(m_submitBtn, 0, wxEXPAND | wxALL, 10);
-
     gameLayout->Add(scrollArea, 1, wxEXPAND);
     m_gameLayout->Add(gameLayout, 1, wxEXPAND);
 
@@ -310,6 +301,7 @@ void BibirbleWindow::SetupKeyboard(wxBoxSizer* parentLayout) {
             // No outline: flat keys on the coloured panel.
             wxButton* btn = new wxButton(kbPanel, wxID_ANY, k, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
             if (k.Length() == 1 && wxIsdigit(k[0])) m_digitKeys[std::string(k.utf8_str())] = btn;
+            m_typingKeys.push_back(btn);
             btn->SetBackgroundColour(Theme::Accent());
             btn->SetForegroundColour(Theme::AccentText());
             wxFont btnFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
@@ -339,7 +331,17 @@ void BibirbleWindow::SetupKeyboard(wxBoxSizer* parentLayout) {
 
     wxArrayString col4;
     col4.Add("0"); col4.Add("Del");
-    hLayout->Add(createCol(col4), 1, wxEXPAND);
+    wxBoxSizer* lastCol = createCol(col4);
+
+    // Submit key, under Del: checks the guess (Enter does too), and turns
+    // into the Share key once the game is over.
+    m_submitBtn = new wxButton(kbPanel, wxID_OK, "Submit", wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
+    m_submitBtn->SetBackgroundColour(Theme::Accent());
+    m_submitBtn->SetForegroundColour(Theme::AccentText());
+    m_submitBtn->SetFont(wxFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    m_submitBtn->SetMinSize(FromDIP(wxSize(40, 36)));
+    lastCol->Add(m_submitBtn, 1, wxEXPAND | wxALL, 3);
+    hLayout->Add(lastCol, 1, wxEXPAND);
 
     kbPanel->SetSizer(hLayout);
     parentLayout->Add(kbPanel, 0, wxEXPAND);
@@ -355,12 +357,31 @@ void BibirbleWindow::ApplyGameOrientation() {
     }
     m_landscape = landscape;
     m_gameLayout->SetOrientation(landscape ? wxHORIZONTAL : wxVERTICAL);
+    SizeKeyboard();
+}
+
+void BibirbleWindow::SizeKeyboard() {
+    if (!m_gameLayout || !m_keyboardPanel) return;
     // Portrait: a 200px-tall strip under the rows. Landscape: a column on the
-    // right, as tall as the window.
-    m_keyboardPanel->SetMinSize(landscape ? wxSize(300, -1) : wxSize(-1, 200));
-    if (wxSizer* kb = m_keyboardPanel->GetSizer()) kb->SetMinSize(landscape ? wxSize(300, -1) : wxSize(-1, 200));
+    // right, as tall as the window. Game over: just the Share key, 64px tall
+    // (centred top to bottom in landscape).
+    const int height = m_keyboardGameOver ? 64 : -1;
+    const wxSize size = m_landscape ? wxSize(300, height) : wxSize(-1, m_keyboardGameOver ? 64 : 200);
+    m_keyboardPanel->SetMinSize(size);
+    if (wxSizer* kb = m_keyboardPanel->GetSizer()) kb->SetMinSize(size);
+    if (wxSizerItem* item = m_gameLayout->GetItem(m_keyboardPanel)) {
+        item->SetFlag(m_landscape && m_keyboardGameOver ? int(wxALIGN_CENTER_VERTICAL) : int(wxEXPAND));
+    }
+    m_keyboardPanel->Layout();
     m_gamePanel->Layout();
     m_centralPanel->Layout();
+}
+
+void BibirbleWindow::SetKeyboardGameOver(bool over) {
+    if (over == m_keyboardGameOver) return;
+    m_keyboardGameOver = over;
+    for (wxButton* key : m_typingKeys) key->Show(!over);
+    SizeKeyboard();
 }
 
 void BibirbleWindow::UpdateDigitKeyColours() {
@@ -369,7 +390,7 @@ void BibirbleWindow::UpdateDigitKeyColours() {
     for (const auto& record : m_state.history) {
         for (size_t i = 0; i < record.digitGuesses.size() && i < record.digitColors.size(); ++i) {
             auto it = best.find(record.digitGuesses[i]);
-            // A key keeps its best clue: green beats yellow beats gray.
+            // A key keeps its best clue: brown beats tan beats black.
             if (it == best.end() || rank(record.digitColors[i]) > rank(it->second)) {
                 best[record.digitGuesses[i]] = record.digitColors[i];
             }
@@ -382,7 +403,7 @@ void BibirbleWindow::UpdateDigitKeyColours() {
             btn->SetForegroundColour(Theme::AccentText());
         } else {
             btn->SetBackgroundColour(Theme::ClueColour(it->second));
-            btn->SetForegroundColour(*wxBLACK);
+            btn->SetForegroundColour(Theme::ClueTextColour(it->second));
         }
         btn->Refresh();
     }
@@ -563,7 +584,8 @@ void BibirbleWindow::ResetGameUi() {
         m_rows[0]->setDisabled(false);
     }
 
-    m_submitBtn->SetLabel("Submit Answer");
+    SetKeyboardGameOver(false);
+    m_submitBtn->SetLabel("Submit");
     m_submitBtn->Enable(true);
     Unbind(wxEVT_BUTTON, &BibirbleWindow::OnSubmit, this, wxID_OK);
     Unbind(wxEVT_BUTTON, &BibirbleWindow::OnShare, this, wxID_OK);
@@ -696,6 +718,7 @@ void BibirbleWindow::OnSubmit(wxCommandEvent& event) {
         m_state.currentStage = -1;
         UpdateRevealText();
         m_submitBtn->SetLabel("Share");
+        SetKeyboardGameOver(true);
         Unbind(wxEVT_BUTTON, &BibirbleWindow::OnSubmit, this, wxID_OK);
         Bind(wxEVT_BUTTON, &BibirbleWindow::OnShare, this, wxID_OK);
 
@@ -1001,7 +1024,7 @@ void BibirbleWindow::UpdateTutorialTip() {
     }
 
     auto colourName = [](GuessColor c) {
-        return c == GuessColor::Green ? "green" : c == GuessColor::Yellow ? "yellow" : "gray";
+        return c == GuessColor::Green ? "brown" : c == GuessColor::Yellow ? "tan" : "black";
     };
     std::string tip;
     if (run.solvedCount == 1 && m_state.history.empty()) {
@@ -1024,23 +1047,23 @@ void BibirbleWindow::UpdateTutorialTip() {
             tip = "\xF0\x9F\x94\xA2 Now type the chapter and verse with the number keys: two digits each, so "
                   "chapter 1 verse 3 is 0 1 : 0 3. Del rubs a digit out.";
         } else {
-            tip = "\xE2\x8F\x8E Press Enter (or Submit Answer, under the rows) to check your guess!";
+            tip = "\xE2\x8F\x8E Press Enter (or the Submit key, under Del) to check your guess!";
         }
     } else {
         const GuessRecord& last = m_state.history.back();
-        int greens = 0, yellows = 0;
+        int rightDigits = 0, closeDigits = 0;
         for (GuessColor c : last.digitColors) {
-            if (c == GuessColor::Green) ++greens;
-            else if (c == GuessColor::Yellow) ++yellows;
+            if (c == GuessColor::Green) ++rightDigits;
+            else if (c == GuessColor::Yellow) ++closeDigits;
         }
         std::string book = std::string("Your book is ") + colourName(last.bookColor) + ": ";
         if (last.bookColor == GuessColor::Green) book += "that's the right book!";
         else if (last.bookColor == GuessColor::Yellow) book += m_state.hardMode
             ? "wrong book, but the same writer." : "wrong book, but the right area of the Bible.";
         else book += "wrong book, and a different area of the Bible.";
-        tip = "\xF0\x9F\x8E\xA8 " + book + " Digits: green is right and in the right place (you got " +
-              std::to_string(greens) + "), yellow is in the answer but somewhere else (you got " +
-              std::to_string(yellows) + "), gray isn't in it.";
+        tip = "\xF0\x9F\x8E\xA8 " + book + " Digits: brown is right and in the right place (you got " +
+              std::to_string(rightDigits) + "), tan is in the answer but somewhere else (you got " +
+              std::to_string(closeDigits) + "), black isn't in it.";
         if (m_state.history.size() >= 2) {
             tip += " The number keys keep each digit's best colour, and every guess shows more of the verse. "
                    "You have 7 tries.";

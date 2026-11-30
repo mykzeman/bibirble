@@ -36,6 +36,12 @@ private:
     // the verse and guess rows instead of below them. Checked when a game
     // starts and whenever the window is resized.
     void ApplyGameOrientation();
+    // Sizes the keyboard for the orientation: a strip under the rows, or a
+    // column on the right. Once a game is over it's one short Share key.
+    void SizeKeyboard();
+    // Game over (not Story Mode): the digit keys and Del hide, and the
+    // Submit key grows into one big Share key, like the web version.
+    void SetKeyboardGameOver(bool over);
     // Colours the number keys by the best clue each digit has had this game.
     void UpdateDigitKeyColours();
 
@@ -114,7 +120,9 @@ private:
     wxBoxSizer* m_gameLayout = nullptr;   // verse/rows column + keyboard; vertical or horizontal
     wxPanel* m_keyboardPanel = nullptr;
     std::map<std::string, wxButton*> m_digitKeys;  // "0".."9"
+    std::vector<wxButton*> m_typingKeys;           // digit keys and Del (hidden once the game is over)
     bool m_landscape = false;
+    bool m_keyboardGameOver = false;
 
     wxStaticText* m_revealPanel;
     wxPanel* m_postGameControls;
@@ -123,7 +131,7 @@ private:
     wxBoxSizer* m_rowsSizer;
     wxVector<GameRow*> m_rows;
     std::vector<std::string> m_allBooks;  // Books in the current game's pool, traditional order
-    wxButton* m_submitBtn;
+    wxButton* m_submitBtn;  // the Submit key on the keyboard (Share once the game is over)
 
     wxWindow* m_focusedInput;
 

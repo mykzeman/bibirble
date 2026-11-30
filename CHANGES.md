@@ -254,3 +254,16 @@ Settings has a Bible version picker: World English Bible (default), King James V
   submit, then what the player's own colours mean, how stars and passing work. "Skip tips" hides it.
 - Enter submits a guess (like the web version's Enter key).
 - The tutorial is predictable: always Genesis 1:1, 1:16 and 2:7, in that order (`"fixedOrder": true`).
+
+## Brown, tan and black; Submit on the keyboard; book colour on Windows
+
+- New clue colours, the same as the web version: brown = right (was green), tan = close (was yellow), black =
+  wrong (was gray). `Theme::ClueColour()` and `Theme::ClueTextColour()` are the one place for them; the guess
+  rows, number keys and Story puzzles all use them. The share grid is 🟫/🟨/⬛ (there's no tan square emoji).
+- Fix: the book dropdown's colour didn't show on Windows, where a read-only `wxComboBox` is drawn by the
+  system and ignores its colours. `GameRow`'s book list is now a `BookPicker` (`wxOwnerDrawnComboBox`) that
+  paints its own box, so the colour fills it on every platform, with roomier list rows.
+- The Submit key moved from under the rows to the number keys, under Del (Enter still submits). Once a game
+  is over the digit keys hide and Submit becomes one big Share key (`SetKeyboardGameOver`), like the web.
+- Text that named the old colours (tutorial tips, Story puzzle help, What's New, Game Overview, hard mode
+  message) now says brown, tan and black.

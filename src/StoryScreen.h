@@ -16,7 +16,7 @@
 // after 6 misses), and Continue only appears once all are solved.
 // "Back to map" leaves without finishing. An optional header (e.g. a
 // level's results) can sit above the story. An on-screen QWERTY keyboard
-// (with Enter and Del) types guesses, and its keys turn green/yellow/gray
+// (with Enter and Del) types guesses, and its keys turn brown/tan/black
 // like Wordle's as letters are tried.
 class StoryScreen : public wxScrolledWindow {
 public:

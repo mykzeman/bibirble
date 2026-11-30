@@ -136,6 +136,11 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "New colours: brown means right, tan means close (the same area, or "
+        "a digit in the wrong place) and black means wrong, like the web "
+        "version. The book box now shows its colour on Windows too.",
+        "Submit key: Submit now sits on the number keys, under Del. Once the "
+        "game is over it turns into one big Share key.",
         "Story map: Story Mode now opens on a map of the Bible lands, from "
         "Rome to Persia. Every level sits where its story happens: tap a "
         "place like Egypt or Babylon, or zoom in on Israel. Places nobody "
@@ -149,7 +154,7 @@ void StartScreen::SetupUi() {
         "the King James Version, Douay-Rheims, Young's Literal and the "
         "Septuagint. Story Mode works in every version, and Bibles with the "
         "Deuterocanon add new areas: Prophet Alternatives and Maccabees.",
-        "Hard mode: a yellow book now means the same author (like Moses or "
+        "Hard mode: a tan book now means the same author (like Moses or "
         "Paul), and book hints work in hard mode too, like the web version.",
         "Sharing: no spoilers. The share text shows your grid and score, "
         "not the answer.",
@@ -205,8 +210,8 @@ void StartScreen::SetupUi() {
 
     WrappingText* overviewText = new WrappingText(infoCard,
         "Guess the verse by selecting the correct book and entering the "
-        "chapter:verse digits. Green means exact match, yellow means correct "
-        "digit in the wrong place, gray means not in the answer.");
+        "chapter:verse digits. Brown means exact match, tan means correct "
+        "digit in the wrong place, black means not in the answer.");
     infoLayout->Add(overviewText, 0, wxEXPAND | wxALL, 8);
 
     WrappingText* howToPlay = new WrappingText(infoCard,
