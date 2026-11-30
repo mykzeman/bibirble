@@ -4,7 +4,6 @@ name: Windows build
 
 on:
   push:
-  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -16,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
 
       # Built wxWidgets packages, so later runs skip the long wxWidgets build.
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: vcpkg-cache
           key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
@@ -28,9 +27,16 @@ jobs:
           & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install wxwidgets zlib nlohmann-json --triplet x64-windows-static
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      # Saved even if a later step fails, so a fix doesn't rebuild wxWidgets.
+      - uses: actions/cache/save@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+        continue-on-error: true
+
       - name: Build
         shell: pwsh
-        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT -Generator "Visual Studio 17 2022"
+        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT
 
       - name: Story Mode tests
         shell: pwsh
