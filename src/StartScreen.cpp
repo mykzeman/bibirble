@@ -141,6 +141,9 @@ void StartScreen::SetupUi() {
         "version. The book box now shows its colour on Windows too.",
         "Submit key: Submit now sits on the number keys, under Del. Once the "
         "game is over it turns into one big Share key.",
+        "Colour guide: a pop-up on your first game shows what brown, tan and "
+        "black mean, with an example guess. The \"What the colours mean\" "
+        "button in the game opens it again.",
         "Story map: Story Mode now opens on a map of the Bible lands, from "
         "Rome to Persia. Every level sits where its story happens: tap a "
         "place like Egypt or Babylon, or zoom in on Israel. Places nobody "

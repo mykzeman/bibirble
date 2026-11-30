@@ -1,4 +1,5 @@
 #include "BibirbleWindow.h"
+#include "ColourGuideDialog.h"
 #include "Theme.h"
 #include "SeededRandom.h"
 #include "ChristmasVerses.h"
@@ -197,6 +198,18 @@ void BibirbleWindow::SetupGamePanel(wxBoxSizer* parentLayout) {
     gameLayout->Add(m_revealPanel, 0, wxALL | wxEXPAND, 10);
 
     SetupPostGameControls(gameLayout);
+
+    // Opens the colour guide again (it pops up by itself on the first game).
+    wxButton* coloursBtn = new wxButton(m_gamePanel, wxID_ANY, "What the colours mean");
+    coloursBtn->SetBackgroundColour(Theme::Accent());
+    coloursBtn->SetForegroundColour(Theme::AccentText());
+    coloursBtn->SetFont(wxFont(11, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    coloursBtn->SetMinSize(FromDIP(wxSize(200, 32)));
+    coloursBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        ColourGuideDialog guide(this);
+        guide.ShowModal();
+    });
+    gameLayout->Add(coloursBtn, 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, 10);
 
     // Scroll Area for Game Rows
     wxScrolledWindow* scrollArea = new wxScrolledWindow(m_gamePanel);
@@ -571,6 +584,17 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     ResetGameUi();
     UpdateRevealText();
     ShowGamePanel();
+    ShowColourGuideOnce();
+}
+
+void BibirbleWindow::ShowColourGuideOnce() {
+    if (m_persistence.GetSeenColourGuide()) return;
+    m_persistence.SetSeenColourGuide();
+    // After the game screen has drawn, so the guide opens over it.
+    CallAfter([this]() {
+        ColourGuideDialog guide(this);
+        guide.ShowModal();
+    });
 }
 
 
@@ -1006,6 +1030,7 @@ void BibirbleWindow::StartStoryVerse() {
     UpdateStoryHud();
     UpdateTutorialTip();
     ShowGamePanel();
+    ShowColourGuideOnce();
 }
 
 void BibirbleWindow::UpdateTutorialTip() {

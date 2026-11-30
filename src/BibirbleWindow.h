@@ -44,6 +44,9 @@ private:
     void SetKeyboardGameOver(bool over);
     // Colours the number keys by the best clue each digit has had this game.
     void UpdateDigitKeyColours();
+    // The colour guide (ColourGuideDialog) pops up once, on the first game of
+    // any mode. The game's "What the colours mean" button opens it any time.
+    void ShowColourGuideOnce();
 
     void StartNewGame(GameMode mode, bool hardMode, const wxString& seedText);
     void ResetGameUi();

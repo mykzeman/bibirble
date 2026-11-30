@@ -267,3 +267,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
   is over the digit keys hide and Submit becomes one big Share key (`SetKeyboardGameOver`), like the web.
 - Text that named the old colours (tutorial tips, Story puzzle help, What's New, Game Overview, hard mode
   message) now says brown, tan and black.
+
+## Colour guide pop-up
+
+- `ColourGuideDialog` shows what brown, tan and black mean, each with a sample square, and an example guess
+  drawn like a game row (Luke 23:06 against John 3:16), like the web version's colour guide. It adds one line
+  the web keeps in its hard mode guide: in Hard Mode a tan book means the same writer.
+- It pops up once, on the first game of any mode (`ShowColourGuideOnce`; PersistenceManager saves
+  `seenColourGuide`). The game's "What the colours mean" button, above the rows, opens it any time.

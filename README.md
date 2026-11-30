@@ -11,6 +11,7 @@ src/
 ├── StartScreen.h/cpp        # Mode-select landing screen (Daily/Random/Settings)
 ├── SettingsScreen.h/cpp     # Hard Mode + Useful verses toggles, seed entry/randomize/readout
 ├── GameRow.h/cpp            # Bible verse input row component (its book list draws itself, so its colour shows)
+├── ColourGuideDialog.h/cpp  # "What the colours mean" pop-up (first game, and the game's button)
 ├── GameState.h/cpp          # Single source of truth: mode, seed, stage, history, Hard Mode, share text
 ├── GuessColor.h             # Canonical Gray/Yellow/Green result enum (shown black/tan/brown)
 ├── BibleData.h/cpp          # Bible data loading and logic
@@ -103,6 +104,7 @@ Bibirble is a small Bible-verse guessing game written in modern C++ using wxWidg
 - Players see a partially revealed verse and must guess the book, chapter, and verse.
 - Progressive reveal, color-coded feedback (brown: right, tan: close, black: wrong, like the web version), and a
   small local verse dataset.
+- A colour guide pops up on your first game; the "What the colours mean" button opens it again.
 - Type the digits and press Submit on the on-screen number keys (or Enter). Once the game is over, Submit
   becomes one big Share key.
 
