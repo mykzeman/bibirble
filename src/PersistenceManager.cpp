@@ -34,6 +34,7 @@ void PersistenceManager::Load() {
         }
         if (data.contains("story")) m_story = data["story"];
         m_bibleVersion = data.value("bibleVersion", "");
+        m_seenColourGuide = data.value("seenColourGuide", false);
     } catch (...) {
         // Corrupt or unreadable state file: start fresh rather than crash.
     }
@@ -47,6 +48,7 @@ void PersistenceManager::Save() const {
     }
     if (!m_story.is_null()) data["story"] = m_story;
     if (!m_bibleVersion.empty()) data["bibleVersion"] = m_bibleVersion;
+    if (m_seenColourGuide) data["seenColourGuide"] = true;
 
     std::ofstream file(m_filePath);
     if (!file.is_open()) return;
@@ -71,5 +73,10 @@ void PersistenceManager::SetStory(const nlohmann::json& story) {
 
 void PersistenceManager::SetBibleVersion(const std::string& id) {
     m_bibleVersion = id;
+    Save();
+}
+
+void PersistenceManager::SetSeenColourGuide() {
+    m_seenColourGuide = true;
     Save();
 }

@@ -10,7 +10,9 @@
 namespace {
 const char* EmojiFor(GuessColor color) {
     switch (color) {
-        case GuessColor::Green:  return "\xF0\x9F\x9F\xA9";  // 🟩
+        // Brown, tan and black. There's no tan square emoji, so tan uses the
+        // yellow one, the nearest match (like the web version).
+        case GuessColor::Green:  return "\xF0\x9F\x9F\xAB";  // 🟫
         case GuessColor::Yellow: return "\xF0\x9F\x9F\xA8";  // 🟨
         case GuessColor::Gray:
         default:                 return "\xE2\xAC\x9B";      // ⬛
@@ -74,7 +76,7 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
     }
     for (const auto& yellowDigit : requiredYellows) {
         if (std::find(digitGuesses.begin(), digitGuesses.end(), yellowDigit) == digitGuesses.end()) {
-            return "Hard mode: your guess must include previously revealed digits (yellow hints).";
+            return "Hard mode: your guess must include previously revealed digits (tan hints).";
         }
     }
 

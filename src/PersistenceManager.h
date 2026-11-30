@@ -8,7 +8,7 @@
 // Small JSON file under wxStandardPaths' per-user data directory, standing in
 // for the web version's localStorage: remembers the last daily play date (for
 // the once-a-day lockout), the last random seed (to prefill Settings), the
-// Bible version, and Story Mode progress.
+// Bible version, Story Mode progress, and whether the colour guide was shown.
 class PersistenceManager {
 public:
     PersistenceManager();
@@ -27,6 +27,10 @@ public:
     std::string GetBibleVersion() const { return m_bibleVersion; }
     void SetBibleVersion(const std::string& id);
 
+    // The colour guide pops up on the first game only (saved as "seenColourGuide").
+    bool GetSeenColourGuide() const { return m_seenColourGuide; }
+    void SetSeenColourGuide();
+
     // Story Mode progress (StoryProgress::ToJson), saved under "story".
     const nlohmann::json& GetStory() const { return m_story; }
     void SetStory(const nlohmann::json& story);
@@ -40,4 +44,5 @@ private:
     int64_t m_lastSeed = 0;
     nlohmann::json m_story;
     std::string m_bibleVersion;
+    bool m_seenColourGuide = false;
 };

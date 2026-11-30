@@ -39,6 +39,8 @@ set(SOURCES
     src/BibirbleWindow.h
     src/GameRow.cpp
     src/GameRow.h
+    src/ColourGuideDialog.cpp
+    src/ColourGuideDialog.h
     src/BibleData.cpp
     src/BibleData.h
     src/BibleVersions.h

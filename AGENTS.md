@@ -17,7 +17,9 @@
 - **BibirbleWindow** (`src/BibirbleWindow.h/cpp`): Main wxWidgets frame. Swaps between StartScreen/SettingsScreen/game panel, handles keyboard events and turn processing
 - **StartScreen** / **SettingsScreen** (`src/StartScreen.h/cpp`, `src/SettingsScreen.h/cpp`): Mode-select landing screen and Hard Mode/seed configuration (plus the Bible version picker and the Credits section, which names the translations and data sources), as panels swapped within `BibirbleWindow` rather than separate top-level frames
 - **Orientation**: the game panel switches between portrait (number keys below the rows) and landscape (keys on the right) from the window's shape, in `BibirbleWindow::ApplyGameOrientation()`
-- **GameRow** (`src/GameRow.h/cpp`): Input component for one guess (book dropdown + 4 digit TextCtrls for chapter/verse). Provides color feedback validation (`GuessColor`) and a `Reset()` for replayable games
+- **GameRow** (`src/GameRow.h/cpp`): Input component for one guess (book dropdown + 4 digit TextCtrls for chapter/verse). Provides color feedback validation (`GuessColor`) and a `Reset()` for replayable games. The book dropdown is a `BookPicker` (a `wxOwnerDrawnComboBox` that paints its own box): a native read-only `wxComboBox` ignores its background colour on Windows, so the book's clue colour never showed
+- **ColourGuideDialog** (`src/ColourGuideDialog.h/cpp`): the "What the colours mean" pop-up, like the web version's colour guide. `BibirbleWindow::ShowColourGuideOnce()` shows it on the first game of any mode (PersistenceManager's `seenColourGuide`); the game's "What the colours mean" button opens it any time
+- **Keyboard**: `BibirbleWindow::SetupKeyboard()` builds the number keys, Del and the Submit key (`m_submitBtn`, under Del). Once a game is over (not Story Mode) `SetKeyboardGameOver()` hides the digit keys and Del, and Submit becomes one big Share key, like the web version
 - **GameState** (`src/GameState.h/cpp`): Single source of truth for mode, seed, Hard Mode, current stage, game-over, target verse, and guess history (`GuessRecord` list). Also owns Hard Mode constraint checking and the emoji share-text builder
 - **GuessColor** (`src/GuessColor.h`): The one canonical Gray/Yellow/Green enum, shared by GameRow (rendering) and GameState (domain model)
 - **BibleData** (`src/BibleData.h/cpp`): Verse storage + utility functions. Book areas hardcoded in `getBookArea()` map (must match `tools/sort.py` AREAS definition). Knows the deuterocanonical books (Tobit, Judith, Wisdom, Sirach, Baruch, 1-2 Maccabees) that only the Douay-Rheims and CPDV have
@@ -102,7 +104,7 @@ Verse and story text is UTF-8 (curly quotes, dashes, emoji). Always convert it w
 The window can be resized freely (down to 420x420), so nothing may rely on a fixed width. Use `WrappingText` (`src/WrappingText.h`) instead of `wxStaticText` + `Wrap(N)` for any multi-line text, and add it with `wxEXPAND` (or a proportion in a horizontal sizer) so it re-wraps to the width it's given. Rows of buttons use `wxWrapSizer` so they move onto a second line rather than overflow.
 
 ### Color Feedback
-`GameRow::setDigitColors()` and `setBookColor()` apply validation feedback, taking a `GuessColor` (Gray/Yellow/Green -- see `src/GuessColor.h`), not string literals. Integration with game logic in `BibirbleWindow::ProcessTurn()`, which also records a `GuessRecord` onto `GameState::history`.
+`GameRow::setDigitColors()` and `setBookColor()` apply validation feedback, taking a `GuessColor` (Gray/Yellow/Green -- see `src/GuessColor.h`), not string literals. They show as black/tan/brown: `Theme::ClueColour()` and `Theme::ClueTextColour()` hold the colours for the rows, number keys and Story puzzles, and must match the web version's `--clue-*` colours in `styles/styles.css`. Integration with game logic in `BibirbleWindow::ProcessTurn()`, which also records a `GuessRecord` onto `GameState::history`.
 
 
 ## Testing Notes

@@ -51,7 +51,7 @@ public:
 
     // Spoiler-free share text, the same as the web version's: a title line
     // ("Bibirble Daily 2026-11-21 WEB 4/7*"), the Wordle-style emoji grid
-    // (🟩/🟨/⬛) for the rows played, and a challenge. No answer.
+    // (🟫/🟨/⬛) for the rows played, and a challenge. No answer.
     // Immune to the web's gray/grey emoji-key mismatch since there is only
     // ever one GuessColor.
     // versionName: the Bible version's short name ("KJV"), shown in the text.

@@ -18,15 +18,6 @@ wxButton* AccentButton(wxWindow* parent, const wxString& label, int fontSize) {
     btn->SetFont(Font(fontSize, true));
     return btn;
 }
-
-wxColour TileColour(GuessColor c) {
-    switch (c) {
-        case GuessColor::Green: return wxColour(0, 200, 0);
-        case GuessColor::Yellow: return wxColour(255, 230, 0);
-        case GuessColor::Gray:
-        default: return wxColour(190, 190, 190);
-    }
-}
 }  // namespace
 
 StoryScreen::StoryScreen(wxWindow* parent) : wxScrolledWindow(parent) {
@@ -90,9 +81,9 @@ void StoryScreen::ShowStory(const wxString& title, const wxString& header, const
     }
 
     if (!story.blanks.empty()) {
-        wxString how = "Fill in the blank! Guess the missing word: green = right letter, right spot; "
-                       "yellow = in the word somewhere else; gray = not in the word.";
-        if (hardMode) how += " Hard Mode: keep green letters in place and use every yellow letter.";
+        wxString how = "Fill in the blank! Guess the missing word: brown = right letter, right spot; "
+                       "tan = in the word somewhere else; black = not in the word.";
+        if (hardMode) how += " Hard Mode: keep brown letters in place and use every tan letter.";
         m_howTo = new WrappingText(this, how);
         layout->Add(m_howTo, 0, wxEXPAND | wxALL, 10);
 
@@ -186,7 +177,8 @@ void StoryScreen::AddGuessRow(const std::string& guess, const std::vector<GuessC
             wxString(1, static_cast<wxChar>(std::toupper(static_cast<unsigned char>(guess[i])))),
             wxDefaultPosition, wxSize(36, 36), wxALIGN_CENTER_HORIZONTAL | wxST_NO_AUTORESIZE);
         tile->SetFont(Font(16, true));
-        tile->SetBackgroundColour(TileColour(colors[i]));
+        tile->SetBackgroundColour(Theme::ClueColour(colors[i]));
+        tile->SetForegroundColour(Theme::ClueTextColour(colors[i]));
         row->Add(tile, 0, wxALL, 2);
     }
     m_guessSizer->Add(row, 0);
@@ -318,14 +310,14 @@ void StoryScreen::UpdateKeyColours(const std::string& guess, const std::vector<G
     for (size_t i = 0; i < guess.size() && i < colors.size(); ++i) {
         const char c = guess[i];
         auto it = m_keyState.find(c);
-        // A key keeps its best clue: green beats yellow beats gray.
+        // A key keeps its best clue: brown beats tan beats black.
         if (it == m_keyState.end() || rank(colors[i]) > rank(it->second)) m_keyState[c] = colors[i];
     }
     for (const auto& [c, state] : m_keyState) {
         auto key = m_keys.find(c);
         if (key == m_keys.end()) continue;
-        key->second->SetBackgroundColour(TileColour(state));
-        key->second->SetForegroundColour(*wxBLACK);
+        key->second->SetBackgroundColour(Theme::ClueColour(state));
+        key->second->SetForegroundColour(Theme::ClueTextColour(state));
         key->second->Refresh();
     }
 }
