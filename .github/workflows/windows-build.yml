@@ -1,0 +1,43 @@
+# Builds Bibirble.exe on Windows (static: one file, no DLLs) and runs the
+# Story Mode tests. The exe is saved as the run's "Bibirble-windows" artifact.
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      # Built wxWidgets packages, so later runs skip the long wxWidgets build.
+      - uses: actions/cache@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install wxwidgets zlib nlohmann-json --triplet x64-windows-static
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT -Generator "Visual Studio 17 2022"
+
+      - name: Story Mode tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bibirble-windows
+          path: build/Release/Bibirble.exe
+          if-no-files-found: error
