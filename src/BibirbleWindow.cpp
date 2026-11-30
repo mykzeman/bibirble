@@ -1,34 +1,91 @@
 #include "BibirbleWindow.h"
+#include "ColourGuideDialog.h"
+#include "Theme.h"
 #include "SeededRandom.h"
+#include "ChristmasVerses.h"
+#include "EmbeddedData.h"
+#include "WrappingText.h"
+#include <wx/display.h>
+#include <wx/wrapsizer.h>
+#include <wx/iconbndl.h>
+#include <wx/image.h>
+#include <wx/mstream.h>
 #include <wx/msgdlg.h>
 #include <wx/scrolwin.h>
 #include <wx/clipbrd.h>
+#include <wx/display.h>
 #include <wx/textdlg.h>
 #include <algorithm>
 
 namespace {
-wxArrayString ToArrayString(const std::vector<std::string>& items) {
+// Book keys to the tidy names the dropdowns show ("1samuel" -> "1 Samuel").
+wxArrayString ToBookNames(const std::vector<std::string>& books) {
     wxArrayString out;
-    for (const auto& item : items) out.Add(item);
+    for (const auto& book : books) out.Add(wxString::FromUTF8(BibleData::BookDisplayName(book)));
     return out;
+}
+// The app icon for the title bar/taskbar: from Bibirble.rc's "appicon" on
+// Windows, or decoded from the PNG compiled into the Linux build.
+wxIconBundle LoadAppIcons() {
+#ifdef __WXMSW__
+    return wxIconBundle("appicon", nullptr);
+#else
+    wxIconBundle bundle;
+    std::string png;
+    if (!ReadEmbeddedIconPng(png)) return bundle;
+    if (!wxImage::FindHandler(wxBITMAP_TYPE_PNG)) wxImage::AddHandler(new wxPNGHandler);
+    wxMemoryInputStream stream(png.data(), png.size());
+    wxImage image;
+    if (!image.LoadFile(stream, wxBITMAP_TYPE_PNG)) return bundle;
+    for (int size : {16, 24, 32, 48, 64, 128, 256}) {
+        wxIcon icon;
+        icon.CopyFromBitmap(wxBitmap(image.Scale(size, size, wxIMAGE_QUALITY_HIGH)));
+        bundle.AddIcon(icon);
+    }
+    return bundle;
+#endif
 }
 }  // namespace
 
 wxBEGIN_EVENT_TABLE(BibirbleWindow, wxFrame)
 wxEND_EVENT_TABLE()
 
-BibirbleWindow::BibirbleWindow(wxWindow* parent, const std::string& dataPath)
+BibirbleWindow::BibirbleWindow(wxWindow* parent, BibleData preloaded)
     : wxFrame(parent, wxID_ANY, "Bibirble", wxDefaultPosition, wxSize(500, 850)) {
-
-    const std::string resolvedPath = dataPath.empty()
-        ? BibleData::ResolveDataFilePath("bible_sections.json")
-        : dataPath;
-    m_data.loadData(resolvedPath);
+    // Start in landscape on screens too short for the tall portrait window
+    // (most laptops); the game layout follows the window's shape either way.
+    {
+        const int d = wxDisplay::GetFromWindow(this);
+        const wxRect area = wxDisplay(d == wxNOT_FOUND ? 0u : static_cast<unsigned>(d)).GetClientArea();
+        if (area.height > 0 && area.height < 900) {
+            SetSize(wxSize(std::min(1000, area.width - 40), std::min(680, area.height - 40)));
+        }
+        SetMinSize(wxSize(420, 420));
+        Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
+            e.Skip();
+            if (m_gameLayout) ApplyGameOrientation();
+        });
+    }
 
     m_persistence.Load();
+    if (preloaded.isLoaded()) {
+        m_data = std::move(preloaded);
+        OnBibleDataLoaded();
+    } else {
+        LoadBibleVersion(m_persistence.GetBibleVersion());
+    }
+    {
+        std::string words;
+        if (ReadWordListText(words)) m_words.Load(words);
+        for (const auto& answer : m_storyMap.AllAnswers()) m_words.Add(answer);
+    }
+
+    const wxIconBundle icons = LoadAppIcons();
+    if (!icons.IsEmpty()) SetIcons(icons);
 
     SetupUi();
 
+    m_settingsScreen->SetBibleVersion(m_data.version().id);
     if (m_persistence.HasLastSeed()) {
         wxString seedStr = wxString::Format("%lld", (long long)m_persistence.GetLastSeed());
         m_settingsScreen->SetSeedText(seedStr);
@@ -40,28 +97,30 @@ BibirbleWindow::BibirbleWindow(wxWindow* parent, const std::string& dataPath)
 
 
 void BibirbleWindow::SetupUi() {
-    wxColour bgColor(234, 229, 159);  // #eae59f
+    wxColour bgColor = Theme::Background();
 
     m_centralPanel = new wxPanel(this);
     m_centralPanel->SetBackgroundColour(bgColor);
 
     m_mainLayout = new wxBoxSizer(wxVERTICAL);
-    m_mainLayout->SetMinSize(wxSize(500, 850));
 
     // Header
-    wxStaticText* title = new wxStaticText(m_centralPanel, wxID_ANY, "Bibirble");
+    // December: Christmas trees around a red title.
+    wxStaticText* title = new wxStaticText(m_centralPanel, wxID_ANY, Theme::Christmas()
+        ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
+        : wxString("Bibirble"));
     wxFont titleFont(24, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
     title->SetFont(titleFont);
+    if (Theme::Christmas()) title->SetForegroundColour(Theme::Accent());
     m_mainLayout->Add(title, 0, wxALL | wxALIGN_CENTER, 10);
 
-    wxStaticText* subtitle = new wxStaticText(m_centralPanel, wxID_ANY, "World English Bible Version");
-    m_mainLayout->Add(subtitle, 0, wxALL | wxALIGN_CENTER, 5);
 
     // Start screen
     m_startScreen = new StartScreen(m_centralPanel);
     m_startScreen->SetOnStartDaily([this]() { OnStartDaily(); });
     m_startScreen->SetOnStartRandom([this]() { OnStartRandom(); });
     m_startScreen->SetOnOpenSettings([this]() { OnOpenSettings(); });
+    m_startScreen->SetOnOpenStory([this]() { OnOpenStory(); });
     m_mainLayout->Add(m_startScreen, 1, wxEXPAND | wxALL, 5);
 
     // Settings screen
@@ -69,6 +128,16 @@ void BibirbleWindow::SetupUi() {
     m_settingsScreen->SetOnBack([this]() { OnSettingsBack(); });
     m_settingsScreen->SetOnRandomizeSeed([this]() { OnRandomizeSeed(); });
     m_mainLayout->Add(m_settingsScreen, 1, wxEXPAND | wxALL, 5);
+
+    // Story Mode map
+    m_storyMapScreen = new StoryMapScreen(m_centralPanel);
+    m_storyMapScreen->SetOnBack([this]() { ShowStartScreen(); });
+    m_storyMapScreen->SetOnPlay([this](const std::string& key, bool hard) { OnStoryPlay(key, hard); });
+    m_mainLayout->Add(m_storyMapScreen, 1, wxEXPAND | wxALL, 5);
+
+    // Story Mode story pages (with their puzzles)
+    m_storyScreen = new StoryScreen(m_centralPanel);
+    m_mainLayout->Add(m_storyScreen, 1, wxEXPAND | wxALL, 5);
 
     // Game panel (reveal text, post-game controls, rows, keyboard)
     SetupGamePanel(m_mainLayout);
@@ -79,35 +148,103 @@ void BibirbleWindow::SetupUi() {
 
 void BibirbleWindow::SetupGamePanel(wxBoxSizer* parentLayout) {
     m_gamePanel = new wxPanel(m_centralPanel);
-    m_gamePanel->SetBackgroundColour(wxColour(234, 229, 159));
+    m_gamePanel->SetBackgroundColour(Theme::Background());
 
+    // gameLayout holds the verse/rows column and the number keys: stacked in
+    // portrait, side by side in landscape (ApplyGameOrientation).
+    m_gameLayout = new wxBoxSizer(wxVERTICAL);
     wxBoxSizer* gameLayout = new wxBoxSizer(wxVERTICAL);
 
+    // Story Mode bar: level, verse 1-3 of 3, and a way back to the map.
+    m_storyHud = new wxPanel(m_gamePanel);
+    m_storyHud->SetBackgroundColour(*wxWHITE);
+    wxBoxSizer* hudLayout = new wxBoxSizer(wxHORIZONTAL);
+    m_storyHudText = new wxStaticText(m_storyHud, wxID_ANY, "");
+    m_storyHudText->SetFont(wxFont(12, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    hudLayout->Add(m_storyHudText, 1, wxALL | wxALIGN_CENTER_VERTICAL, 6);
+    wxButton* mapBtn = new wxButton(m_storyHud, wxID_ANY, "Story Map");
+    mapBtn->SetBackgroundColour(Theme::Accent());
+    mapBtn->SetForegroundColour(Theme::AccentText());
+    mapBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        SaveStory();  // the attempt (and this verse's guesses) can be continued later
+        ShowStoryMap();
+    });
+    hudLayout->Add(mapBtn, 0, wxALL | wxALIGN_CENTER_VERTICAL, 4);
+    m_storyHud->SetSizer(hudLayout);
+    gameLayout->Add(m_storyHud, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
+    gameLayout->Show(m_storyHud, false);
+
+    // Tutorial tips (the first Story level): what to do next, step by step.
+    m_tutorialBar = new wxPanel(m_gamePanel);
+    m_tutorialBar->SetBackgroundColour(wxColour(255, 248, 220));
+    wxBoxSizer* tipLayout = new wxBoxSizer(wxHORIZONTAL);
+    m_tutorialText = new WrappingText(m_tutorialBar, "");
+    m_tutorialText->SetFont(wxFont(11, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL));
+    tipLayout->Add(m_tutorialText, 1, wxALL | wxALIGN_CENTER_VERTICAL, 8);
+    wxButton* skipTips = new wxButton(m_tutorialBar, wxID_ANY, "Skip tips");
+    skipTips->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        m_tutorialSkipped = true;
+        UpdateTutorialTip();
+    });
+    tipLayout->Add(skipTips, 0, wxALL | wxALIGN_CENTER_VERTICAL, 6);
+    m_tutorialBar->SetSizer(tipLayout);
+    gameLayout->Add(m_tutorialBar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
+    gameLayout->Show(m_tutorialBar, false);
+
     // Reveal Panel
-    m_revealPanel = new wxStaticText(m_gamePanel, wxID_ANY, "");
+    m_revealPanel = new WrappingText(m_gamePanel, "");
     m_revealPanel->SetBackgroundColour(*wxWHITE);
     m_revealPanel->SetMinSize(wxSize(-1, 100));
-    m_revealPanel->Wrap(400);
     gameLayout->Add(m_revealPanel, 0, wxALL | wxEXPAND, 10);
 
     SetupPostGameControls(gameLayout);
 
+    // Opens the colour guide again (it pops up by itself on the first game).
+    wxButton* coloursBtn = new wxButton(m_gamePanel, wxID_ANY, "What the colours mean");
+    coloursBtn->SetBackgroundColour(Theme::Accent());
+    coloursBtn->SetForegroundColour(Theme::AccentText());
+    coloursBtn->SetFont(wxFont(11, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    coloursBtn->SetMinSize(FromDIP(wxSize(200, 32)));
+    coloursBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        ColourGuideDialog guide(this);
+        guide.ShowModal();
+    });
+    gameLayout->Add(coloursBtn, 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, 10);
+
     // Scroll Area for Game Rows
     wxScrolledWindow* scrollArea = new wxScrolledWindow(m_gamePanel);
-    scrollArea->SetScrollRate(5, 5);
-    scrollArea->SetBackgroundColour(wxColour(234, 229, 159));
+    scrollArea->SetScrollRate(0, 5);  // vertical only: rows shrink to fit the width
+    scrollArea->SetBackgroundColour(Theme::Background());
 
     m_rowsSizer = new wxBoxSizer(wxVERTICAL);
     scrollArea->SetSizer(m_rowsSizer);
 
     // 7 Game Rows
     m_allBooks = m_data.getAllBooks();
-    wxArrayString books = ToArrayString(m_allBooks);
+    wxArrayString books = ToBookNames(m_allBooks);
 
     for (int i = 0; i < 7; ++i) {
         GameRow* row = new GameRow(scrollArea, books);
         m_rowsSizer->Add(row, 0, wxEXPAND | wxALL, 5);
         m_rows.push_back(row);
+    }
+
+    // Enter submits the guess, like the web version's Enter key.
+    Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent& e) {
+        const int key = e.GetKeyCode();
+        if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && m_gamePanel->IsShown() && !m_state.gameOver &&
+            m_submitBtn && m_submitBtn->IsEnabled()) {
+            wxCommandEvent submit(wxEVT_BUTTON, wxID_OK);
+            OnSubmit(submit);
+            return;
+        }
+        e.Skip();
+    });
+
+    // The tutorial's tip follows what the player does in the rows.
+    for (auto* row : m_rows) {
+        row->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& e) { e.Skip(); CallAfter([this]() { UpdateTutorialTip(); }); });
+        row->Bind(wxEVT_TEXT, [this](wxCommandEvent& e) { e.Skip(); CallAfter([this]() { UpdateTutorialTip(); }); });
     }
 
     // Track focus on digit inputs so virtual keyboard can restore focus
@@ -123,28 +260,21 @@ void BibirbleWindow::SetupGamePanel(wxBoxSizer* parentLayout) {
         }
     }
 
-    // Submit Button
-    m_submitBtn = new wxButton(scrollArea, wxID_OK, "Submit Answer");
-    m_submitBtn->SetBackgroundColour(wxColour(200, 100, 50));
-    m_submitBtn->SetForegroundColour(wxColour(235, 230, 157));
-    m_submitBtn->SetMinSize(wxSize(-1, 50));
-    wxFont btnFont(16, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
-    m_submitBtn->SetFont(btnFont);
-    m_rowsSizer->Add(m_submitBtn, 0, wxEXPAND | wxALL, 10);
-
     gameLayout->Add(scrollArea, 1, wxEXPAND);
+    m_gameLayout->Add(gameLayout, 1, wxEXPAND);
 
     // Keyboard
-    SetupKeyboard(gameLayout);
+    SetupKeyboard(m_gameLayout);
 
-    m_gamePanel->SetSizer(gameLayout);
+    m_gamePanel->SetSizer(m_gameLayout);
     parentLayout->Add(m_gamePanel, 1, wxEXPAND | wxALL, 5);
 }
 
 
 void BibirbleWindow::SetupPostGameControls(wxBoxSizer* parentLayout) {
     m_postGameControls = new wxPanel(m_gamePanel);
-    wxBoxSizer* layout = new wxBoxSizer(wxHORIZONTAL);
+    // Wraps onto a second line in a narrow window (see StartScreen).
+    wxWrapSizer* layout = new wxWrapSizer(wxHORIZONTAL, wxEXTEND_LAST_ON_EACH_LINE);
 
     wxButton* mainMenuBtn = new wxButton(m_postGameControls, wxID_ANY, "Main Menu");
     wxButton* playRandomBtn = new wxButton(m_postGameControls, wxID_ANY, "Play Random");
@@ -152,8 +282,8 @@ void BibirbleWindow::SetupPostGameControls(wxBoxSizer* parentLayout) {
 
     wxFont postGameBtnFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
     for (wxButton* btn : {mainMenuBtn, playRandomBtn, viewSeedBtn}) {
-        btn->SetBackgroundColour(wxColour(200, 100, 50));
-        btn->SetForegroundColour(wxColour(235, 230, 157));
+        btn->SetBackgroundColour(Theme::Accent());
+        btn->SetForegroundColour(Theme::AccentText());
         btn->SetFont(postGameBtnFont);
     }
 
@@ -173,21 +303,23 @@ void BibirbleWindow::SetupPostGameControls(wxBoxSizer* parentLayout) {
 
 void BibirbleWindow::SetupKeyboard(wxBoxSizer* parentLayout) {
     wxPanel* kbPanel = new wxPanel(m_gamePanel);
-    kbPanel->SetBackgroundColour(wxColour(200, 100, 50));
+    kbPanel->SetBackgroundColour(Theme::Background());  // keys are solid tiles with gaps, no outlines
     kbPanel->SetMinSize(wxSize(-1, 200));
 
     wxBoxSizer* hLayout = new wxBoxSizer(wxHORIZONTAL);
-    hLayout->SetMinSize(wxSize(-1, 200));
 
     auto createCol = [&](const wxArrayString& keys) {
         wxBoxSizer* col = new wxBoxSizer(wxVERTICAL);
         for (const auto& k : keys) {
-            wxButton* btn = new wxButton(kbPanel, wxID_ANY, k);
-            btn->SetBackgroundColour(wxColour(200, 100, 50));
-            btn->SetForegroundColour(wxColour(235, 230, 157));
+            // No outline: flat keys on the coloured panel.
+            wxButton* btn = new wxButton(kbPanel, wxID_ANY, k, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
+            if (k.Length() == 1 && wxIsdigit(k[0])) m_digitKeys[std::string(k.utf8_str())] = btn;
+            m_typingKeys.push_back(btn);
+            btn->SetBackgroundColour(Theme::Accent());
+            btn->SetForegroundColour(Theme::AccentText());
             wxFont btnFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
             btn->SetFont(btnFont);
-            btn->SetMinSize(wxSize(60, 40));
+            btn->SetMinSize(FromDIP(wxSize(40, 36)));
 
             btn->Bind(wxEVT_BUTTON, [this, k](wxCommandEvent&) {
                 HandleKeyPress(k);
@@ -212,39 +344,116 @@ void BibirbleWindow::SetupKeyboard(wxBoxSizer* parentLayout) {
 
     wxArrayString col4;
     col4.Add("0"); col4.Add("Del");
-    hLayout->Add(createCol(col4), 1, wxEXPAND);
+    wxBoxSizer* lastCol = createCol(col4);
+
+    // Submit key, under Del: checks the guess (Enter does too), and turns
+    // into the Share key once the game is over.
+    m_submitBtn = new wxButton(kbPanel, wxID_OK, "Submit", wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
+    m_submitBtn->SetBackgroundColour(Theme::Accent());
+    m_submitBtn->SetForegroundColour(Theme::AccentText());
+    m_submitBtn->SetFont(wxFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    m_submitBtn->SetMinSize(FromDIP(wxSize(40, 36)));
+    lastCol->Add(m_submitBtn, 1, wxEXPAND | wxALL, 3);
+    hLayout->Add(lastCol, 1, wxEXPAND);
 
     kbPanel->SetSizer(hLayout);
     parentLayout->Add(kbPanel, 0, wxEXPAND);
+    m_keyboardPanel = kbPanel;
 }
 
+void BibirbleWindow::ApplyGameOrientation() {
+    if (!m_gameLayout || !m_keyboardPanel) return;
+    const wxSize client = GetClientSize();
+    const bool landscape = client.x > client.y;
+    if (landscape == m_landscape && m_gameLayout->GetOrientation() == (landscape ? wxHORIZONTAL : wxVERTICAL)) {
+        return;
+    }
+    m_landscape = landscape;
+    m_gameLayout->SetOrientation(landscape ? wxHORIZONTAL : wxVERTICAL);
+    SizeKeyboard();
+}
 
-void BibirbleWindow::ShowStartScreen() {
-    m_mainLayout->Show(m_startScreen, true);
-    m_mainLayout->Show(m_settingsScreen, false);
-    m_mainLayout->Show(m_gamePanel, false);
+void BibirbleWindow::SizeKeyboard() {
+    if (!m_gameLayout || !m_keyboardPanel) return;
+    // Portrait: a 200px-tall strip under the rows. Landscape: a column on the
+    // right, as tall as the window. Game over: just the Share key, 64px tall
+    // (centred top to bottom in landscape).
+    const int height = m_keyboardGameOver ? 64 : -1;
+    const wxSize size = m_landscape ? wxSize(300, height) : wxSize(-1, m_keyboardGameOver ? 64 : 200);
+    m_keyboardPanel->SetMinSize(size);
+    if (wxSizer* kb = m_keyboardPanel->GetSizer()) kb->SetMinSize(size);
+    if (wxSizerItem* item = m_gameLayout->GetItem(m_keyboardPanel)) {
+        item->SetFlag(m_landscape && m_keyboardGameOver ? int(wxALIGN_CENTER_VERTICAL) : int(wxEXPAND));
+    }
+    m_keyboardPanel->Layout();
+    m_gamePanel->Layout();
     m_centralPanel->Layout();
 }
 
-void BibirbleWindow::ShowSettingsScreen() {
-    m_mainLayout->Show(m_startScreen, false);
-    m_mainLayout->Show(m_settingsScreen, true);
-    m_mainLayout->Show(m_gamePanel, false);
+void BibirbleWindow::SetKeyboardGameOver(bool over) {
+    if (over == m_keyboardGameOver) return;
+    m_keyboardGameOver = over;
+    for (wxButton* key : m_typingKeys) key->Show(!over);
+    SizeKeyboard();
+}
+
+void BibirbleWindow::UpdateDigitKeyColours() {
+    auto rank = [](GuessColor c) { return c == GuessColor::Green ? 2 : c == GuessColor::Yellow ? 1 : 0; };
+    std::map<std::string, GuessColor> best;
+    for (const auto& record : m_state.history) {
+        for (size_t i = 0; i < record.digitGuesses.size() && i < record.digitColors.size(); ++i) {
+            auto it = best.find(record.digitGuesses[i]);
+            // A key keeps its best clue: brown beats tan beats black.
+            if (it == best.end() || rank(record.digitColors[i]) > rank(it->second)) {
+                best[record.digitGuesses[i]] = record.digitColors[i];
+            }
+        }
+    }
+    for (auto& [digit, btn] : m_digitKeys) {
+        auto it = best.find(digit);
+        if (it == best.end()) {
+            btn->SetBackgroundColour(Theme::Accent());
+            btn->SetForegroundColour(Theme::AccentText());
+        } else {
+            btn->SetBackgroundColour(Theme::ClueColour(it->second));
+            btn->SetForegroundColour(Theme::ClueTextColour(it->second));
+        }
+        btn->Refresh();
+    }
+}
+
+
+void BibirbleWindow::ShowOnly(wxWindow* screen) {
+    for (wxWindow* w : {static_cast<wxWindow*>(m_startScreen), static_cast<wxWindow*>(m_settingsScreen),
+                        static_cast<wxWindow*>(m_storyMapScreen), static_cast<wxWindow*>(m_storyScreen),
+                        static_cast<wxWindow*>(m_gamePanel)}) {
+        m_mainLayout->Show(w, w == screen);
+    }
+    if (m_storyHud->GetContainingSizer()) {
+        m_storyHud->GetContainingSizer()->Show(m_storyHud, m_state.mode == GameMode::Story);
+    }
+    UpdateTutorialTip();  // only on the tutorial level
+    if (screen == m_gamePanel) ApplyGameOrientation();
+    m_gamePanel->Layout();
     m_centralPanel->Layout();
 }
 
-void BibirbleWindow::ShowGamePanel() {
-    m_mainLayout->Show(m_startScreen, false);
-    m_mainLayout->Show(m_settingsScreen, false);
-    m_mainLayout->Show(m_gamePanel, true);
-    m_centralPanel->Layout();
-}
+void BibirbleWindow::ShowStartScreen() { ShowOnly(m_startScreen); }
+
+void BibirbleWindow::ShowSettingsScreen() { ShowOnly(m_settingsScreen); }
+
+void BibirbleWindow::ShowGamePanel() { ShowOnly(m_gamePanel); }
 
 
 void BibirbleWindow::OnStartDaily() {
     if (m_persistence.GetLastPlayedDaily() == GetTodayLocalDateString()) {
-        wxMessageBox("You already played today! Come back tomorrow.",
-                    "Bibirble", wxOK | wxICON_INFORMATION);
+        // Show today's solved verse again (saved when the Daily was finished).
+        wxString message = "You already played today! Come back tomorrow.";
+        if (!m_persistence.GetLastDailyText().empty()) {
+            message = wxString::FromUTF8(m_persistence.GetLastDailyText()) + "\n\n- " +
+                      wxString::FromUTF8(m_persistence.GetLastDailyReference()) + "\n\n" + message;
+        }
+        wxMessageBox(message, "Bibirble", wxOK | wxICON_INFORMATION);
         return;
     }
     m_settingsReturnTo = ReturnScreen::Game;
@@ -261,7 +470,19 @@ void BibirbleWindow::OnOpenSettings() {
     ShowSettingsScreen();
 }
 
+void BibirbleWindow::ApplyBibleVersionSetting() {
+    const std::string version = m_settingsScreen->GetBibleVersion();
+    if (version == m_data.version().id) return;
+    SaveStory();  // keyed by World English Bible references, so it carries over
+    LoadBibleVersion(version);
+    m_persistence.SetBibleVersion(m_data.version().id);
+    m_settingsScreen->SetBibleVersion(m_data.version().id);
+}
+
 void BibirbleWindow::OnSettingsBack() {
+    // A new Bible version applies to the next game, never the one being
+    // played (its verse and book list came from the old version).
+    if (m_settingsReturnTo != ReturnScreen::Game) ApplyBibleVersionSetting();
     if (m_settingsReturnTo == ReturnScreen::Game) {
         ShowGamePanel();
     } else {
@@ -300,6 +521,7 @@ void BibirbleWindow::OnViewSetSeed() {
 
 
 void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& seedText) {
+    ApplyBibleVersionSetting();
     if (!m_data.isLoaded()) {
         m_revealPanel->SetLabel("Failed to load data. Please ensure bible_sections.json is in the directory.");
         m_submitBtn->Enable(false);
@@ -316,13 +538,44 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
         seed = GenerateRandomSeed();
     }
 
-    std::vector<int> candidates = m_data.getCandidateIndices(
-        m_settingsScreen->GetUsefulOnly(), m_settingsScreen->GetR18Mode());
-    int idx = candidates[PickIndexFromSeed(seed, (int)candidates.size())];
+    // December: the Daily is always a Christmas verse; Random games are too
+    // while the Christmas verses setting is on. Matches the web version.
+    bool christmas = IsChristmasSeason() &&
+        (mode == GameMode::Daily || m_settingsScreen->GetChristmasVerses());
+    std::vector<int> candidates;
+    if (christmas) {
+        for (int i : m_data.getChristmasVerseIndices()) {
+            if (!m_data.getVerseAtIndex(i).mature || m_settingsScreen->GetR18Mode()) {
+                candidates.push_back(i);
+            }
+        }
+        christmas = !candidates.empty();
+    }
+    if (!christmas) {
+        candidates = m_data.getCandidateIndices(
+            m_settingsScreen->GetUsefulOnly(), m_settingsScreen->GetR18Mode());
+    }
+    int idx;
+    if (christmas && mode == GameMode::Daily) {
+        int special = -1;
+        for (int k = 0; k < (int)candidates.size(); ++k) {
+            const Verse v = m_data.getVerseAtIndex(candidates[k]);
+            if (v.book == kChristmasDayVerse.book && v.chapter == kChristmasDayVerse.chapter &&
+                v.verse == kChristmasDayVerse.verse) {
+                special = k;
+                break;
+            }
+        }
+        int year, month, day;
+        GetTodayLocalDate(year, month, day);
+        idx = candidates[PickChristmasDailyPosition((int)candidates.size(), special, year, day)];
+    } else {
+        idx = m_data.pickByKey(seed, candidates);
+    }
     // Only offer books that can be the answer in this game's verse pool.
     m_allBooks = m_data.getBooks(candidates);
     Verse verse = m_data.getVerseAtIndex(idx);
-    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse);
+    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, christmas);
 
     if (mode == GameMode::Random) {
         wxString seedStr = wxString::Format("%lld", (long long)seed);
@@ -336,11 +589,22 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     ResetGameUi();
     UpdateRevealText();
     ShowGamePanel();
+    ShowColourGuideOnce();
+}
+
+void BibirbleWindow::ShowColourGuideOnce() {
+    if (m_persistence.GetSeenColourGuide()) return;
+    m_persistence.SetSeenColourGuide();
+    // After the game screen has drawn, so the guide opens over it.
+    CallAfter([this]() {
+        ColourGuideDialog guide(this);
+        guide.ShowModal();
+    });
 }
 
 
 void BibirbleWindow::ResetGameUi() {
-    wxArrayString books = ToArrayString(m_allBooks);
+    wxArrayString books = ToBookNames(m_allBooks);
     for (auto* row : m_rows) {
         row->Reset();
         row->SetBooks(books);
@@ -349,7 +613,8 @@ void BibirbleWindow::ResetGameUi() {
         m_rows[0]->setDisabled(false);
     }
 
-    m_submitBtn->SetLabel("Submit Answer");
+    SetKeyboardGameOver(false);
+    m_submitBtn->SetLabel("Submit");
     m_submitBtn->Enable(true);
     Unbind(wxEVT_BUTTON, &BibirbleWindow::OnSubmit, this, wxID_OK);
     Unbind(wxEVT_BUTTON, &BibirbleWindow::OnShare, this, wxID_OK);
@@ -358,21 +623,25 @@ void BibirbleWindow::ResetGameUi() {
     if (m_postGameControls && m_postGameControls->GetContainingSizer()) {
         m_postGameControls->GetContainingSizer()->Show(m_postGameControls, false);
     }
+    UpdateDigitKeyColours();  // history is empty for a new game or verse
     if (m_gamePanel) m_gamePanel->Layout();
 }
 
 
 void BibirbleWindow::UpdateRevealText() {
+    // Verse text is UTF-8 (curly quotes, dashes...): convert it explicitly,
+    // since passing a std::string to wxString::Format or wxString's
+    // constructor uses the C locale and turns such verses into "(null)".
     wxString text;
     if (m_state.gameOver && m_state.currentStage == -1) {
-        text = wxString::Format("%s\n\n- %s %d:%d",
-                               m_data.getRevealedText(m_state.targetVerse, 7),
-                               m_state.targetVerse.book, m_state.targetVerse.chapter, m_state.targetVerse.verse);
+        text = wxString::FromUTF8(m_data.getRevealedText(m_state.targetVerse, 7)) +
+               wxString::Format("\n\n- %s %d:%d",
+                               wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
+                               m_state.targetVerse.chapter, m_state.targetVerse.verse);
     } else {
-        text = m_data.getRevealedText(m_state.targetVerse, m_state.currentStage);
+        text = wxString::FromUTF8(m_data.getRevealedText(m_state.targetVerse, m_state.currentStage));
     }
-    m_revealPanel->SetLabel(text);
-    m_revealPanel->Wrap(400);
+    m_revealPanel->SetLabel(text);  // WrappingText wraps it to the panel width
 }
 
 
@@ -461,15 +730,32 @@ void BibirbleWindow::OnSubmit(wxCommandEvent& event) {
     }
 
     int result = ProcessTurn();
+    UpdateDigitKeyColours();
+    if (result == -1 && m_state.mode == GameMode::Story) {
+        const GuessRecord& last = m_state.history.back();
+        const bool won = last.bookColor == GuessColor::Green &&
+            std::all_of(last.digitColors.begin(), last.digitColors.end(),
+                        [](GuessColor c) { return c == GuessColor::Green; });
+        m_state.gameOver = true;
+        m_state.currentStage = -1;
+        UpdateRevealText();
+        HandleStoryVerseEnd(won);
+        return;
+    }
     if (result == -1) {
         m_state.gameOver = true;
         m_state.currentStage = -1;
         UpdateRevealText();
         m_submitBtn->SetLabel("Share");
+        SetKeyboardGameOver(true);
         Unbind(wxEVT_BUTTON, &BibirbleWindow::OnSubmit, this, wxID_OK);
         Bind(wxEVT_BUTTON, &BibirbleWindow::OnShare, this, wxID_OK);
 
         if (m_state.mode == GameMode::Daily) {
+            const Verse& v = m_state.targetVerse;
+            m_persistence.SetLastDailyAnswer(v.text,
+                BibleData::BookDisplayName(v.book) + " " + std::to_string(v.chapter) + ":" +
+                std::to_string(v.verse) + " (" + m_data.version().shortName + ")");
             m_persistence.SetLastPlayedDaily(GetTodayLocalDateString());
         }
 
@@ -480,12 +766,18 @@ void BibirbleWindow::OnSubmit(wxCommandEvent& event) {
     } else {
         m_state.currentStage = result;
         if (m_state.bookHints) {
-            wxArrayString hinted = ToArrayString(m_state.FilterBooksByClues(m_allBooks, m_data));
+            wxArrayString hinted = ToBookNames(m_state.FilterBooksByClues(m_allBooks, m_data));
             for (int i = result; i < (int)m_rows.size(); ++i) {
                 m_rows[i]->SetBooks(hinted);
             }
         }
         UpdateRevealText();
+        if (m_state.mode == GameMode::Story) {
+            // Save every guess so a closed or abandoned verse resumes as it was.
+            m_story.Run().currentGuesses = m_state.history;
+            SaveStory();
+        }
+        UpdateTutorialTip();
     }
 }
 
@@ -503,7 +795,7 @@ int BibirbleWindow::ProcessTurn() {
     if (bookGuess == m_state.targetVerse.book) {
         bookColor = GuessColor::Green;
         correctCount++;
-    } else if (m_data.getBookArea(bookGuess) == m_state.targetVerse.area) {
+    } else if (m_state.BookGroup(bookGuess, m_data) == m_state.BookGroup(m_state.targetVerse.book, m_data)) {
         bookColor = GuessColor::Yellow;
     } else {
         bookColor = GuessColor::Gray;
@@ -554,14 +846,19 @@ int BibirbleWindow::ProcessTurn() {
     record.digitColors = results;
     m_state.history.push_back(record);
 
+    // Story Mode shows its own messages (HandleStoryVerseEnd).
+    const bool story = m_state.mode == GameMode::Story;
     if (correctCount == 5) {
-        wxMessageBox("You got it correct!", "Winner", wxOK | wxICON_INFORMATION);
+        if (!story) wxMessageBox("You got it correct!", "Winner", wxOK | wxICON_INFORMATION);
+        return -1;
+    } else if (story && m_state.currentStage + 1 >= (int)m_rows.size()) {
         return -1;
     } else if (m_state.currentStage + 1 >= (int)m_rows.size()) {
         wxString msg = wxString::Format(
             "You ran out of guesses. The correct answer was %s %d:%d. "
             "Maybe you should read your Bible to reflect on what you got wrong!",
-            m_state.targetVerse.book, m_state.targetVerse.chapter, m_state.targetVerse.verse);
+            wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
+            m_state.targetVerse.chapter, m_state.targetVerse.verse);
         wxMessageBox(msg, "Game Over", wxOK | wxICON_INFORMATION);
         return -1;
     }
@@ -584,7 +881,7 @@ void BibirbleWindow::FocusPrev() {
 }
 
 void BibirbleWindow::OnShare(wxCommandEvent& event) {
-    wxString shareText = wxString::FromUTF8(m_state.BuildShareText().c_str());
+    wxString shareText = wxString::FromUTF8(m_state.BuildShareText(m_data.version().shortName).c_str());
 
     if (wxTheClipboard->Open()) {
         wxTheClipboard->SetData(new wxTextDataObject(shareText));
@@ -592,4 +889,307 @@ void BibirbleWindow::OnShare(wxCommandEvent& event) {
     }
 
     m_submitBtn->SetLabel("Copied to Clipboard");
+}
+
+
+// ---------------------------------------------------------------- Story Mode
+
+void BibirbleWindow::LoadBibleVersion(const std::string& id) {
+    const BibleVersion& wanted = FindBibleVersion(id);
+    if (!m_data.loadVersion(wanted) && &wanted != &BibleVersions().front()) {
+        m_data.loadVersion(BibleVersions().front());  // fall back to the World English Bible
+    }
+    OnBibleDataLoaded();
+}
+
+void BibirbleWindow::OnBibleDataLoaded() {
+    if (!m_data.isLoaded()) return;
+    // Story pools are resolved against the loaded verses, so they're rebuilt
+    // for each version; progress is keyed by World English Bible references.
+    m_storyMap.Load(m_data);
+    m_story.FromJson(m_persistence.GetStory(), m_data);
+    if (m_storyMap.IsLoaded()) {
+        // Drop a saved attempt whose level no longer exists in the map.
+        if (m_story.Run().active && !m_storyMap.FindLevel(m_story.Run().levelKey)) m_story.ClearRun();
+        m_story.UpdateUnlocks(m_storyMap);
+    }
+}
+
+bool BibirbleWindow::AllowMature() const {
+    return m_settingsScreen->GetR18Mode();
+}
+
+void BibirbleWindow::SaveStory() {
+    if (m_data.isLoaded()) m_persistence.SetStory(m_story.ToJson(m_data));
+}
+
+void BibirbleWindow::OnOpenStory() {
+    ApplyBibleVersionSetting();
+    if (!m_data.isLoaded()) {
+        wxMessageBox("Story Mode needs the Bible data, which didn't load.", "Bibirble", wxOK | wxICON_WARNING);
+        return;
+    }
+    ShowStoryMap();
+}
+
+void BibirbleWindow::ShowStoryMap() {
+    if (m_storyMap.IsLoaded()) m_story.UpdateUnlocks(m_storyMap);
+    m_storyMapScreen->ShowMap(m_storyMap, m_story, m_data, AllowMature());
+    ShowOnly(m_storyMapScreen);
+}
+
+void BibirbleWindow::OnStoryPlay(const std::string& levelKey, bool hardMode) {
+    const StoryLevel* level = m_storyMap.FindLevel(levelKey);
+    if (!level || !level->available || !m_story.IsUnlocked(levelKey)) return;
+
+    const StoryRun& run = m_story.Run();
+    const bool resume = run.active && run.levelKey == levelKey;
+    if (!resume) {
+        // Hard Mode only once this level has 4+ stars.
+        const bool hard = hardMode && level->allowHard && m_story.HardModeUnlocked(levelKey);
+        const LevelProgress* lp = m_story.Get(levelKey);
+        const bool retryAfterFail = lp && lp->failedVerse >= 0;
+        m_story.StartRun(*level, m_data, AllowMature(), hard, m_rng);
+        // The intro was already read (and its puzzles solved) on the attempt
+        // that just failed.
+        if (retryAfterFail) m_story.Run().storyDone = true;
+        SaveStory();
+    }
+    ContinueStoryRun();
+}
+
+// Shows the story due before the next verse (the intro, or the "between"
+// text after verse 1 or 2) as a full screen -- its blanks must be solved to
+// go on -- then starts that verse. "Back to map" leaves the attempt saved
+// with the story still to do.
+void BibirbleWindow::ContinueStoryRun() {
+    StoryRun& run = m_story.Run();
+    const StoryLevel* level = m_storyMap.FindLevel(run.levelKey);
+    if (!run.active || !level) return;
+    const StoryText* text = run.storyDone ? nullptr : level->StoryBefore(run.solvedCount);
+    if (!text || text->Empty()) {
+        run.storyDone = true;
+        SaveStory();
+        StartStoryVerse();
+        return;
+    }
+    m_storyScreen->ShowStory(wxString::FromUTF8(level->title), wxString(), *text, m_words, run.hardMode,
+        [this]() {
+            m_story.Run().storyDone = true;
+            SaveStory();
+            StartStoryVerse();
+        },
+        [this]() {
+            SaveStory();
+            ShowStoryMap();
+        });
+    ShowOnly(m_storyScreen);
+}
+
+std::vector<std::string> BibirbleWindow::StoryAreaBooks(const std::string& levelKey) const {
+    const StoryLevel* level = m_storyMap.FindLevel(levelKey);
+    const StoryArea* area = level ? m_storyMap.FindArea(level->areaId) : nullptr;
+    if (!area || area->allBooks) return m_data.getAllBooks();
+    std::vector<int> indices;
+    for (const auto* list : {&area->levels, &area->bonusLevels}) {
+        for (const auto& l : *list) indices.insert(indices.end(), l.pool.begin(), l.pool.end());
+    }
+    std::vector<std::string> books = m_data.getBooks(indices);
+    return books.empty() ? m_data.getAllBooks() : books;
+}
+
+void BibirbleWindow::StartStoryVerse() {
+    const StoryRun& run = m_story.Run();
+    if (!run.active) return;
+    const Verse verse = m_data.getVerseAtIndex(run.verses[run.solvedCount]);
+
+    // The book list holds the books of this level's story area (every level
+    // and bonus level in it), so a Kings level offers Ruth to Chronicles and
+    // its prophets instead of all 66+ books. An "allBooks" area (the End
+    // Times) offers every book. Not just the level's own pool:
+    // that would give the answer away.
+    m_allBooks = StoryAreaBooks(run.levelKey);
+    m_state.Reset(GameMode::Story, 0, run.hardMode, m_settingsScreen->GetBookHints(), verse);
+    m_settingsScreen->SetCurrentSeedDisplay("none");
+    ResetGameUi();
+
+    // Put back guesses already made on this verse (after closing the app or
+    // going back to the map).
+    const std::vector<GuessRecord> saved = run.currentGuesses;
+    for (size_t i = 0; i < saved.size() && i + 1 < m_rows.size(); ++i) {
+        GameRow* row = m_rows[i];
+        row->setDisabled(false);
+        row->SetGuess(saved[i].bookGuess, saved[i].digitGuesses);
+        row->setBookColor(saved[i].bookColor);
+        row->setDigitColors(saved[i].digitColors);
+        row->lockSubmitted();
+        m_state.history.push_back(saved[i]);
+        m_state.currentStage = static_cast<int>(i) + 1;
+    }
+    if (m_state.currentStage > 0) {
+        m_rows[m_state.currentStage]->setDisabled(false);
+        if (m_state.bookHints) {
+            wxArrayString hinted = ToBookNames(m_state.FilterBooksByClues(m_allBooks, m_data));
+            for (int i = m_state.currentStage; i < (int)m_rows.size(); ++i) m_rows[i]->SetBooks(hinted);
+        }
+    }
+
+    UpdateDigitKeyColours();
+    UpdateRevealText();
+    UpdateStoryHud();
+    UpdateTutorialTip();
+    ShowGamePanel();
+    ShowColourGuideOnce();
+}
+
+void BibirbleWindow::UpdateTutorialTip() {
+    if (!m_tutorialBar) return;
+    const StoryRun& run = m_story.Run();
+    const StoryLevel* level = m_state.mode == GameMode::Story && run.active ? m_storyMap.FindLevel(run.levelKey)
+                                                                            : nullptr;
+    const bool show = level && level->tutorial && !m_tutorialSkipped && !m_state.gameOver;
+    wxSizer* sizer = m_tutorialBar->GetContainingSizer();
+    if (!show) {
+        if (sizer && sizer->IsShown(m_tutorialBar)) {
+            sizer->Show(m_tutorialBar, false);
+            m_gamePanel->Layout();
+        }
+        return;
+    }
+
+    auto colourName = [](GuessColor c) {
+        return c == GuessColor::Green ? "brown" : c == GuessColor::Yellow ? "tan" : "black";
+    };
+    std::string tip;
+    if (run.solvedCount == 1 && m_state.history.empty()) {
+        tip = "\xE2\xAD\x90 Verse 2 of 3! Solve all 3 verses to pass the level. The fewer guesses you use, the "
+              "more stars you earn (up to 3), plus bonus stars for things like solving a verse first try.";
+    } else if (run.solvedCount == 2 && m_state.history.empty()) {
+        tip = "\xF0\x9F\x8F\x81 Last verse! Pass the level to unlock the next place on the map. Your stars add up "
+              "to open new places, and 4 stars on a level unlock its Hard Mode.";
+    } else if (m_state.history.empty()) {
+        GameRow* row = m_state.currentStage >= 0 && m_state.currentStage < (int)m_rows.size()
+            ? m_rows[m_state.currentStage] : nullptr;
+        const bool hasBook = row && !row->getBook().empty();
+        int digits = 0;
+        if (row) for (const auto& d : row->getDigits()) if (!d.empty()) ++digits;
+        if (!hasBook) {
+            tip = "\xF0\x9F\x91\x8B Welcome! The white box shows the first words of a Bible verse. Guess where "
+                  "it's from: start by picking its book from the list in the first row. (In Story Mode the list "
+                  "only has the books from this part of the story.)";
+        } else if (digits < 4) {
+            tip = "\xF0\x9F\x94\xA2 Now type the chapter and verse with the number keys: two digits each, so "
+                  "chapter 1 verse 3 is 0 1 : 0 3. Del rubs a digit out.";
+        } else {
+            tip = "\xE2\x8F\x8E Press Enter (or the Submit key, under Del) to check your guess!";
+        }
+    } else {
+        const GuessRecord& last = m_state.history.back();
+        int rightDigits = 0, closeDigits = 0;
+        for (GuessColor c : last.digitColors) {
+            if (c == GuessColor::Green) ++rightDigits;
+            else if (c == GuessColor::Yellow) ++closeDigits;
+        }
+        std::string book = std::string("Your book is ") + colourName(last.bookColor) + ": ";
+        if (last.bookColor == GuessColor::Green) book += "that's the right book!";
+        else if (last.bookColor == GuessColor::Yellow) book += m_state.hardMode
+            ? "wrong book, but the same writer." : "wrong book, but the right area of the Bible.";
+        else book += "wrong book, and a different area of the Bible.";
+        tip = "\xF0\x9F\x8E\xA8 " + book + " Digits: brown is right and in the right place (you got " +
+              std::to_string(rightDigits) + "), tan is in the answer but somewhere else (you got " +
+              std::to_string(closeDigits) + "), black isn't in it.";
+        if (m_state.history.size() >= 2) {
+            tip += " The number keys keep each digit's best colour, and every guess shows more of the verse. "
+                   "You have 7 tries.";
+        } else {
+            tip += " More of the verse shows after each guess, so look again!";
+        }
+    }
+    m_tutorialText->SetLabel(wxString::FromUTF8(tip));
+    if (sizer && !sizer->IsShown(m_tutorialBar)) sizer->Show(m_tutorialBar, true);
+    m_tutorialBar->Layout();
+    m_gamePanel->Layout();
+}
+
+void BibirbleWindow::UpdateStoryHud() {
+    const StoryRun& run = m_story.Run();
+    const StoryLevel* level = m_storyMap.FindLevel(run.levelKey);
+    if (!level) return;
+    const wxString dot = wxString::FromUTF8("  \xC2\xB7  ");  // ·
+    wxString text = wxString::FromUTF8("\xF0\x9F\x93\x96 ") + wxString::FromUTF8(level->title) + dot +  // 📖
+        wxString::Format("Verse %d of %d", run.solvedCount + 1, StoryProgress::kVersesPerLevel);
+    if (run.hardMode) text += dot + "Hard Mode";
+    m_storyHudText->SetLabel(text);
+    m_storyHud->Layout();
+}
+
+void BibirbleWindow::HandleStoryVerseEnd(bool won) {
+    const std::string levelKey = m_story.Run().levelKey;
+    const StoryLevel* level = m_storyMap.FindLevel(levelKey);
+    const wxString answer = wxString::Format("%s %d:%d",
+        wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
+        m_state.targetVerse.chapter, m_state.targetVerse.verse);
+
+    if (!won) {
+        const bool hard = m_story.Run().hardMode;
+        m_story.RecordFail();
+        SaveStory();
+        const int choice = wxMessageBox(
+            "Out of guesses! The answer was " + answer + ".\n\n"
+            "Retry the level? This verse will come back so you can try it again.",
+            "Level failed", wxYES_NO | wxICON_INFORMATION, this);
+        if (choice == wxYES) {
+            OnStoryPlay(levelKey, hard);
+        } else {
+            ShowStoryMap();
+        }
+        return;
+    }
+
+    const int guesses = static_cast<int>(m_state.history.size());
+    const bool finished = m_story.RecordVerseSolved(guesses);
+    if (!finished) {
+        SaveStory();
+        wxMessageBox(wxString::Format("%s in %d %s! On to verse %d of %d.", answer, guesses,
+                                      guesses == 1 ? "guess" : "guesses",
+                                      m_story.Run().solvedCount + 1, StoryProgress::kVersesPerLevel),
+                     "Verse solved", wxOK | wxICON_INFORMATION, this);
+        ContinueStoryRun();
+        return;
+    }
+
+    const bool passedInHardMode = m_story.Run().hardMode;  // RecordPass clears the run
+    const PassResult r = m_story.RecordPass(m_storyMap, m_data, AllowMature());
+    SaveStory();
+
+    const wxString star = wxString::FromUTF8("\xE2\x98\x85");  // ★
+    auto line = [&](bool got, const wxString& what) {
+        return (got ? star : wxString("-")) + " " + what + "\n";
+    };
+    wxString msg = wxString::Format("Level complete!  %s\n\n", StarString(r.earned.Total(), level ? level->MaxStars() : 7));
+    msg += wxString::Format("%s Guesses: %d of 3\n", star, r.earned.guess);
+    if (level && level->allowHard) msg += line(r.earned.hard, "Hard Mode");
+    if (level && level->allowFirstTry) msg += line(r.earned.firstTry, "A verse on the first try");
+    if (level && level->allowNoRetry) msg += line(r.earned.noRetry, "No retry");
+    if (level && level->allowPerfect) {
+        msg += line(r.earned.perfect, wxString::Format("Perfect (pool %d / %d solved)", r.perfectSolved, r.perfectTotal));
+    }
+    msg += wxString::Format("\nBest on this level: %s", StarString(r.best.Total(), level ? level->MaxStars() : 7));
+    if (r.hardModeUnlocked) msg += "\n\nHard Mode unlocked for this level!";
+    int newBonus = 0;
+    for (const auto& key : r.newlyUnlocked) {
+        const StoryLevel* l = m_storyMap.FindLevel(key);
+        if (l && l->isBonus) ++newBonus;
+    }
+    if (newBonus > 0) msg += wxString::FromUTF8("\n\n\xF0\x9F\x94\xAE A hidden prophecy level has appeared!");  // 🔮
+
+    if (!level) {
+        ShowStoryMap();
+        return;
+    }
+    // Results and the rest of the story (with any puzzles) on one full
+    // screen. Leaving it just goes to the map.
+    m_storyScreen->ShowStory(wxString::FromUTF8(level->title), msg, level->outro, m_words, passedInHardMode,
+                             [this]() { ShowStoryMap(); }, [this]() { ShowStoryMap(); });
+    ShowOnly(m_storyScreen);
 }

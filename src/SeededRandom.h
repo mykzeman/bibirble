@@ -32,11 +32,29 @@ int64_t SeedFromText(const std::string& text);
 // JS: pickIndexFromSeed(seed, length) -- exactly one RNG call on MixSeed(seed)
 int PickIndexFromSeed(int64_t seed, int length);
 
-// JS: getLocalDateKey() -- YYYY-MM-DD in the player's local time zone, so
-// the Daily resets at their midnight instead of UTC midnight.
+// JS: pickByKey's score -- a verse's score for this seed, from its World
+// English Bible reference ("john 3:16"). The highest score wins, so a seed
+// picks the same verse in every Bible version, and nearby seeds land on
+// unrelated verses: MixSeed(MixSeed(seed) ^ HashStringToInt(key)).
+uint32_t VerseScore(int64_t seed, const std::string& key);
+
+// JS: getLocalDateKey() -- YYYY-MM-DD on the player's own calendar, so the
+// Daily resets at their own midnight, like Wordle.
 std::string GetTodayLocalDateString();
 
-// JS: getDailySeed() -- hashStringToInt(today)
+// The same local day as GetTodayLocalDateString, as numbers (month 1-12).
+void GetTodayLocalDate(int& year, int& month, int& day);
+
+// JS: isChristmasSeason() -- December, on the same local day the Daily uses.
+bool IsChristmasSeason();
+
+// JS: pickChristmasDailyPosition(poolLength, specialPosition, year, day) --
+// the December Daily's position in the Christmas verse pool. Every day gets
+// a different verse (the pool is shuffled once per year) and Christmas Day
+// gets specialPosition (Luke 2:11), unless that is -1.
+int PickChristmasDailyPosition(int poolLength, int specialPosition, int year, int day);
+
+// JS: getDailySeed() -- hashStringToInt(getLocalDateKey())
 int64_t GetDailySeed();
 
 // Generates a fresh, non-deterministic seed for a blank "Random" seed field.

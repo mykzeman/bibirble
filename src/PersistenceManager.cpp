@@ -28,10 +28,15 @@ void PersistenceManager::Load() {
         json data;
         file >> data;
         m_lastPlayedDaily = data.value("lastPlayedDaily", "");
+        m_lastDailyText = data.value("lastDailyText", "");
+        m_lastDailyReference = data.value("lastDailyReference", "");
         if (data.contains("lastSeed") && !data["lastSeed"].is_null()) {
             m_lastSeed = data["lastSeed"].get<int64_t>();
             m_hasLastSeed = true;
         }
+        if (data.contains("story")) m_story = data["story"];
+        m_bibleVersion = data.value("bibleVersion", "");
+        m_seenColourGuide = data.value("seenColourGuide", false);
     } catch (...) {
         // Corrupt or unreadable state file: start fresh rather than crash.
     }
@@ -40,22 +45,50 @@ void PersistenceManager::Load() {
 void PersistenceManager::Save() const {
     json data;
     data["lastPlayedDaily"] = m_lastPlayedDaily;
+    if (!m_lastDailyText.empty()) {
+        data["lastDailyText"] = m_lastDailyText;
+        data["lastDailyReference"] = m_lastDailyReference;
+    }
     if (m_hasLastSeed) {
         data["lastSeed"] = m_lastSeed;
     }
+    if (!m_story.is_null()) data["story"] = m_story;
+    if (!m_bibleVersion.empty()) data["bibleVersion"] = m_bibleVersion;
+    if (m_seenColourGuide) data["seenColourGuide"] = true;
 
     std::ofstream file(m_filePath);
     if (!file.is_open()) return;
     file << data.dump(2);
 }
 
-void PersistenceManager::SetLastPlayedDaily(const std::string& dateString) {
-    m_lastPlayedDaily = dateString;
+void PersistenceManager::SetLastPlayedDaily(const std::string& localDateString) {
+    m_lastPlayedDaily = localDateString;
+    Save();
+}
+
+void PersistenceManager::SetLastDailyAnswer(const std::string& text, const std::string& reference) {
+    m_lastDailyText = text;
+    m_lastDailyReference = reference;
     Save();
 }
 
 void PersistenceManager::SetLastSeed(int64_t seed) {
     m_lastSeed = seed;
     m_hasLastSeed = true;
+    Save();
+}
+
+void PersistenceManager::SetStory(const nlohmann::json& story) {
+    m_story = story;
+    Save();
+}
+
+void PersistenceManager::SetBibleVersion(const std::string& id) {
+    m_bibleVersion = id;
+    Save();
+}
+
+void PersistenceManager::SetSeenColourGuide() {
+    m_seenColourGuide = true;
     Save();
 }
