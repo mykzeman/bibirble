@@ -38,6 +38,10 @@ wxString StarString(int stars, int maxStars) {
 
 StoryMapScreen::StoryMapScreen(wxWindow* parent) : wxScrolledWindow(parent) {
     SetScrollRate(0, 10);
+    // Always keep the scrollbar's space. The map's height follows its width,
+    // so a scrollbar that came and went would change the width, then the
+    // height, then the scrollbar again, forever (the app froze on resize).
+    ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_ALWAYS);
     SetBackgroundColour(Theme::Background());
     std::string png;
     if (ReadStoryMapImage(png)) {
