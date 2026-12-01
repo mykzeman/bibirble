@@ -1,4 +1,5 @@
 #include "BibirbleWindow.h"
+#include "AppVersion.h"
 #include "ColourGuideDialog.h"
 #include "Theme.h"
 #include "SeededRandom.h"
@@ -51,7 +52,7 @@ wxBEGIN_EVENT_TABLE(BibirbleWindow, wxFrame)
 wxEND_EVENT_TABLE()
 
 BibirbleWindow::BibirbleWindow(wxWindow* parent, BibleData preloaded)
-    : wxFrame(parent, wxID_ANY, "Bibirble", wxDefaultPosition, wxSize(500, 850)) {
+    : wxFrame(parent, wxID_ANY, wxString::FromUTF8("Bibirble v" + AppVersion::Current().DisplayName()), wxDefaultPosition, wxSize(500, 850)) {
     // Start in landscape on screens too short for the tall portrait window
     // (most laptops); the game layout follows the window's shape either way.
     {
@@ -93,6 +94,17 @@ BibirbleWindow::BibirbleWindow(wxWindow* parent, BibleData preloaded)
     }
 
     ShowStartScreen();
+
+    // Look for a new version once the window is up (never in the way of
+    // starting: the check runs in the background and only speaks up if
+    // there's something new).
+    m_updater = std::make_unique<Updater>(this, m_persistence);
+    m_settingsScreen->SetCheckForUpdates(m_persistence.GetCheckForUpdates());
+    m_settingsScreen->SetOnCheckForUpdatesChanged([this](bool on) { m_persistence.SetCheckForUpdates(on); });
+    m_settingsScreen->SetOnCheckNow([this]() { m_updater->Check(true); });
+    if (m_persistence.GetCheckForUpdates()) {
+        CallAfter([this]() { m_updater->Check(false); });
+    }
 }
 
 

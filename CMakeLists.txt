@@ -7,7 +7,23 @@ if(VCPKG_TARGET_TRIPLET MATCHES "-static$")
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 endif()
 
-project(Bibirble)
+# The version: bump it here (and BIBIRBLE_VERSION_LABEL) before tagging a
+# release. The release tag must match: v0.5.0-alpha (see release.yml).
+project(Bibirble VERSION 0.5.0)
+set(BIBIRBLE_VERSION_LABEL "alpha")  # "alpha", "beta", "rc1", or "" for a full release
+
+set(BIBIRBLE_VERSION_NAME "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+if(PROJECT_VERSION_PATCH GREATER 0)
+    string(APPEND BIBIRBLE_VERSION_NAME ".${PROJECT_VERSION_PATCH}")
+endif()
+set(BIBIRBLE_VERSION_TAG "v${PROJECT_VERSION}")
+if(NOT BIBIRBLE_VERSION_LABEL STREQUAL "")
+    string(APPEND BIBIRBLE_VERSION_NAME " ${BIBIRBLE_VERSION_LABEL}")
+    string(APPEND BIBIRBLE_VERSION_TAG "-${BIBIRBLE_VERSION_LABEL}")
+endif()
+configure_file(src/Version.h.in "${CMAKE_CURRENT_BINARY_DIR}/generated/Version.h" @ONLY)
+# release.yml checks the pushed tag against this.
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/version_tag.txt" "${BIBIRBLE_VERSION_TAG}")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,8 +39,8 @@ if(NOT DEFINED wxWidgets_ROOT_DIR)
     endif()
 endif()
 
-# Find wxWidgets (explicit COMPONENTS list)
-find_package(wxWidgets COMPONENTS core base REQUIRED)
+# Find wxWidgets (explicit COMPONENTS list). net: wxWebRequest, for the updater.
+find_package(wxWidgets COMPONENTS net core base REQUIRED)
 include(${wxWidgets_USE_FILE})
 
 # Find nlohmann_json (for JSON parsing)
@@ -52,6 +68,10 @@ set(SOURCES
     src/ChristmasVerses.h
     src/Theme.h
     src/AgeCheck.h
+    src/AppVersion.cpp
+    src/AppVersion.h
+    src/Updater.cpp
+    src/Updater.h
     src/GameState.cpp
     src/GameState.h
     src/GuessColor.h
@@ -151,7 +171,12 @@ endif()
 add_executable(Bibirble WIN32 ${SOURCES})
 
 # Link libraries
+target_include_directories(Bibirble PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 target_link_libraries(Bibirble ${wxWidgets_LIBRARIES} nlohmann_json::nlohmann_json ZLIB::ZLIB)
+if(WIN32)
+    # wxWebRequest's Windows backend (static builds don't bring it along).
+    target_link_libraries(Bibirble winhttp)
+endif()
 
 # Story Mode logic tests (no wx needed): cmake --build build --target story_tests && ctest --test-dir build
 enable_testing()
@@ -172,6 +197,12 @@ target_include_directories(story_tests PRIVATE src)
 target_compile_definitions(story_tests PRIVATE BIBIRBLE_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(story_tests nlohmann_json::nlohmann_json ZLIB::ZLIB)
 add_test(NAME story_tests COMMAND story_tests)
+
+# Updater logic tests (version numbers, picking a release; no wx or network).
+add_executable(update_tests tests/update_tests.cpp src/AppVersion.cpp)
+target_include_directories(update_tests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_link_libraries(update_tests nlohmann_json::nlohmann_json)
+add_test(NAME update_tests COMMAND update_tests)
 
 # Set startup project on Windows
 if(MSVC)

@@ -21,6 +21,9 @@ src/
 ├── ChristmasVerses.h        # Christmas verses for December (matches Bibirble-web's christmas.js)
 ├── Theme.h                  # App colours and clue colours, with a Christmas look all December
 ├── PersistenceManager.h/cpp # Daily lockout + last-seed persistence (JSON file)
+├── AppVersion.h/cpp         # Version numbers and picking the newest GitHub release (no wx)
+├── Updater.h/cpp            # Checks for a new version, downloads it, swaps it in and restarts
+├── Version.h.in             # The version CMake writes into build/generated/Version.h
 ├── loading_dialog.h         # Loading dialog for data import
 └── bibirble.cpp             # Placeholder for future features
 
@@ -216,10 +219,18 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   only never includes them.
 - **Bible order**: the book dropdown lists books Genesis to Revelation.
 - **Persistence**: once-a-day lockout for Daily mode (opening it again shows that day's verse) and last-used seed are remembered between launches.
+- **Updates**: the game is versioned (now v0.5 alpha, set in `CMakeLists.txt`). When it starts it checks this
+  repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
+  now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
+  the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
 - **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
   the clipboard (the same text as the web version).
 
 ## Notes and known issues
+
+- To publish a new version: change `project(Bibirble VERSION ...)` and `BIBIRBLE_VERSION_LABEL` in
+  `CMakeLists.txt`, merge it, then push a tag that matches (`git tag v0.5.0-alpha && git push origin v0.5.0-alpha`).
+  `.github/workflows/release.yml` builds Windows and Linux and publishes the release the updater looks for.
 
 - `tools/sort.py` keeps prose and poetry verses with at least 7 words. References past 99 (Psalms 100-150,
   Psalm 119:100-176) are skipped, because the guess row only has two chapter digits and two verse digits.

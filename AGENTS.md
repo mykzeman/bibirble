@@ -26,6 +26,7 @@
 - **SeededRandom** (`src/SeededRandom.h/cpp`): Bit-for-bit port of the web version's `data.js` hash/seed algorithm (`HashStringToInt`, xorshift32 `SeededRandom`, `PickIndexFromSeed`, `GetDailySeed`), so Daily puzzles match the web version exactly
 - **PersistenceManager** (`src/PersistenceManager.h/cpp`): Small JSON file under `wxStandardPaths`' per-user data dir, standing in for the web version's `localStorage` (daily lockout date and that Daily's verse, last seed)
 - **Story Mode** (`src/StoryMap.h/cpp`, `src/StoryProgress.h/cpp`, `src/StoryMapScreen.h/cpp`): the map is data, not code: `story_map.json` (embedded like `bible_sections.json`; a copy on disk wins) defines areas, levels, story text, verse pools, star rules, unlocks and map regions: every level has a `region` (a place on the Bible-lands picture `data/story_map.png`, embedded like the other data; regions' `x`/`y` are percentages of the picture). `src/StoryWorldMap.h/cpp` draws the picture with a pin per region (the land around Israel shares one pin that zooms into a `closeUp` square; `offMap` regions such as Eden are buttons under the map; `approximate` ones like Mount Sinai get a dashed ring), and `StoryMapScreen` lists the picked region's levels under it. In a Story level the book dropdown holds only the books of the level's story area (`BibirbleWindow::StoryAreaBooks`), or every book for an `allBooks` area (the End Times). The `tutorial` level (the first one) shows step-by-step tips (`UpdateTutorialTip`). `StoryProgress` (no wx) holds stars/unlocks/retries and saves under PersistenceManager's `story` key. Design: `docs/STORY_MODE.md`. Logic tests: `tests/story_tests.cpp` (`story_tests` target / `ctest`). Check map edits with `python tools/check_story_map.py` (checks every version; pools are written in World English Bible numbers and must all exist there, while another version may lack a passage, which the game skips there as long as the level keeps 3+ verses). Story text can hold Wordle-style fill-in-the-blank puzzles (`{{answer|hint}}`), handled by `src/WordPuzzle.h/cpp` (no wx) and the full-screen `src/StoryScreen.h/cpp`; guesses are checked against `data/words.txt` (the public-domain ENABLE word list, no license needed), embedded like the other data files
+- **Versions and updates** (`src/AppVersion.h/cpp`, `src/Updater.h/cpp`, `src/Version.h.in`): the version lives only in `CMakeLists.txt` (`project(Bibirble VERSION 0.5.0)` + `BIBIRBLE_VERSION_LABEL "alpha"`), written into `build/generated/Version.h`; players see "v0.5 alpha" in the title bar and Settings. `AppVersion` (no wx) reads tags like `v0.5.0-alpha`, orders them (alpha < beta < full release) and picks the newest release from GitHub's `/releases` list (`PickNewestRelease`); tests in `tests/update_tests.cpp` (`update_tests`). `Updater` asks GitHub with `wxWebRequest` (the wx `net` library) on start (unless turned off in Settings; PersistenceManager's `checkForUpdates`, `skippedUpdate`) and from Settings' Check now. Update now downloads `Bibirble.exe` / `Bibirble-linux-x86_64`, renames the running program to `Bibirble.old`, puts the new one in its place and restarts; `Updater::CleanUpOldVersion()` (in `main.cpp`) deletes the `.old` next start. If the folder can't be written to it opens the release page instead. `BIBIRBLE_RELEASES_URL` points it at a test server
 - **main.cpp**: wxApp bootstrapper that shows `LoadingDialog` then creates `BibirbleWindow` on startup
 
 ### Data Structure Consistency
@@ -51,6 +52,8 @@ When modifying book categories, update ALL of them identically. Hard mode's auth
 ```powershell
 C:\vcpkg\vcpkg install wxwidgets zlib nlohmann-json --triplet x64-windows-static
 ```
+
+Releases: pushing a tag that matches the version in `CMakeLists.txt` (e.g. `v0.5.0-alpha`) runs `.github/workflows/release.yml`, which builds Windows and Linux, runs the tests and publishes a GitHub Release with `Bibirble.exe` and `Bibirble-linux-x86_64` (the files the updater downloads). A tag with a label (`-alpha`) is marked as a pre-release.
 
 CI: `.github/workflows/windows-build.yml` runs `build.ps1` and `story_tests` on GitHub's Windows machine for every push, and saves `Bibirble.exe` as the run's `Bibirble-windows` artifact.
 
@@ -111,7 +114,7 @@ The window can be resized freely (down to 420x420), so nothing may rely on a fix
 
 ## Testing Notes
 
-Story Mode's logic has tests: `cmake --build build --target story_tests && ctest --test-dir build`. Everything else is tested by hand:
+Story Mode's logic and the updater's version picking have tests: `cmake --build build && ctest --test-dir build` (`story_tests`, `update_tests`). Everything else is tested by hand:
 1. Build project
 2. Ensure `bibles/*.json.gz` are built (they're embedded)
 3. Run executable and manually test game flow
