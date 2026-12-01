@@ -34,6 +34,7 @@ tools/
 ├── split_bible.py           # Splits any other whole-Bible JSON into book files
 ├── sort.py                  # Builds bibles/<id>.json.gz (one per version) and the version lists
 ├── check_story_map.py       # Checks story_map.json against every version
+├── version_tag.py           # Prints the release tag for the version in CMakeLists.txt
 ├── content_filters.py       # R18 (mature) verse patterns shared by both scripts
 └── pick_useful.py           # Builds the "Useful verses only" pool (both games)
 
@@ -228,9 +229,9 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
 
 ## Notes and known issues
 
-- To publish a new version: change `project(Bibirble VERSION ...)` and `BIBIRBLE_VERSION_LABEL` in
-  `CMakeLists.txt`, merge it, then push a tag that matches (`git tag v0.5.0-alpha && git push origin v0.5.0-alpha`).
-  `.github/workflows/release.yml` builds Windows and Linux and publishes the release the updater looks for.
+- Every pull request raises `project(Bibirble VERSION ...)` in `CMakeLists.txt` (`python tools/version_tag.py`
+  prints its tag). Merging into `main` makes `.github/workflows/release.yml` build Windows and Linux and publish
+  the release the updater looks for, with that tag. A pull request whose version is already released fails.
 
 - `tools/sort.py` keeps prose and poetry verses with at least 7 words. References past 99 (Psalms 100-150,
   Psalm 119:100-176) are skipped, because the guess row only has two chapter digits and two verse digits.

@@ -300,3 +300,12 @@ Settings has a Bible version picker: World English Bible (default), King James V
   opens the release page instead.
 - Settings has a new Updates section: the version, a "Check for updates when Bibirble starts" box
   (`checkForUpdates`) and a Check for updates now button.
+
+## A new version for every pull request
+
+- New rule (`CLAUDE.md`, `AGENTS.md`): every pull request raises the version in `CMakeLists.txt`, the patch for
+  fixes and the minor for new features, keeping the `alpha` label.
+- `tools/version_tag.py` prints the version's tag (like `v0.5.0-alpha`).
+- `.github/workflows/release.yml` now runs on pull requests (fails if the version's tag already exists) and on
+  pushes to `main` (builds `Bibirble.exe` and `Bibirble-linux-x86_64`, runs the tests and publishes the release
+  if that version has none yet). Nobody needs to push tags by hand; the release creates the tag.

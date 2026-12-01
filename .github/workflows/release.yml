@@ -1,15 +1,62 @@
-# Publishes a GitHub Release when a version tag is pushed (e.g. v0.5.0-alpha).
-# The tag must match the version in CMakeLists.txt (project VERSION +
-# BIBIRBLE_VERSION_LABEL). The game's updater (src/Updater.cpp) reads this
-# repo's releases and downloads Bibirble.exe or Bibirble-linux-x86_64.
+# Publishes a GitHub Release for every new version, with Bibirble.exe (Windows)
+# and Bibirble-linux-x86_64. The game's updater (src/Updater.cpp) reads this
+# repo's releases and downloads those files.
+#
+# The version lives in CMakeLists.txt (project VERSION + BIBIRBLE_VERSION_LABEL;
+# `python tools/version_tag.py` prints its tag, e.g. v0.5.0-alpha).
+# - Pull request: fails if that tag already exists, so every PR bumps the version.
+# - Push to main: if that version has no release yet, builds Windows and Linux,
+#   runs the tests, and publishes the release (which creates the tag).
+# - Pushing a tag by hand works too; it must match CMakeLists.txt.
 name: Release
 
 on:
+  pull_request:
+    branches: [main]
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version tag
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(python3 tools/version_tag.py)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "CMakeLists.txt version: $tag"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "::error file=CMakeLists.txt::$tag is already released. Bump project(Bibirble VERSION ...) in CMakeLists.txt (see CLAUDE.md: Every pull request: a new version)."
+              exit 1
+            fi
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "$tag" ]; then
+            echo "::error::Tag ${{ github.ref_name }} but CMakeLists.txt says $tag"
+            exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already released; nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
   windows:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: windows-latest
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
@@ -36,12 +83,6 @@ jobs:
         shell: pwsh
         run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Tag matches the version in CMakeLists.txt
-        shell: pwsh
-        run: |
-          $built = (Get-Content build/version_tag.txt -Raw).Trim()
-          if ($built -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }} but CMakeLists.txt says $built"; exit 1 }
-
       - uses: actions/upload-artifact@v4
         with:
           name: windows
@@ -49,6 +90,8 @@ jobs:
           if-no-files-found: error
 
   linux:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -62,11 +105,6 @@ jobs:
       - name: Tests
         run: ctest --test-dir build --output-on-failure
 
-      - name: Tag matches the version in CMakeLists.txt
-        run: |
-          built="$(cat build/version_tag.txt)"
-          [ "$built" = "${{ github.ref_name }}" ] || { echo "Tag ${{ github.ref_name }} but CMakeLists.txt says $built"; exit 1; }
-
       - run: cp build/Bibirble Bibirble-linux-x86_64
 
       - uses: actions/upload-artifact@v4
@@ -76,7 +114,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [windows, linux]
+    needs: [version, windows, linux]
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,7 +125,7 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
           # v0.5.0-alpha -> "Bibirble 0.5.0 alpha"; tags with a label are pre-releases.
           title="Bibirble ${TAG#v}"
@@ -94,4 +133,4 @@ jobs:
           extra=""
           case "$TAG" in *-*) extra="--prerelease" ;; esac
           gh release create "$TAG" windows/Bibirble.exe linux/Bibirble-linux-x86_64 \
-            --repo "$GITHUB_REPOSITORY" --title "$title" --generate-notes $extra
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --generate-notes $extra

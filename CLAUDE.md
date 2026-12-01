@@ -21,6 +21,22 @@ branch, and send the file to the user.
 - Keep the sections: Computer, Linux version, Libraries to install (one install command per distro family),
   Running it, and What these requirements come from (the commit it was built from and the linked libraries).
 
+## Every pull request: a new version
+
+Every pull request must raise the game's version, so merging it publishes a new release that players' games
+update to (`src/Updater.cpp`).
+
+- In `CMakeLists.txt`, raise `project(Bibirble VERSION x.y.z)`: the patch for fixes (0.5.0 -> 0.5.1), the
+  minor for new features (0.5.1 -> 0.6.0). Keep `BIBIRBLE_VERSION_LABEL` ("alpha") unless the user says to
+  change it.
+- Raise it once per pull request: if the branch already has a version that isn't released yet, leave it.
+- Check it: `python tools/version_tag.py` prints the new tag (like `v0.5.1-alpha`), and
+  `git ls-remote --tags origin <tag>` must print nothing. `.github/workflows/release.yml` fails the pull
+  request if that tag already exists.
+- Don't push the tag yourself. When the pull request merges into `main`, `release.yml` builds `Bibirble.exe`
+  (Windows) and `Bibirble-linux-x86_64`, runs the tests and publishes the release, which creates the tag.
+- Name the new version in the pull request's description and in its `CHANGES.md` section.
+
 ## Documentation: write it the same way as the existing docs
 
 Any agent writing or changing documentation must match how the existing docs are already written. Read the

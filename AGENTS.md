@@ -53,7 +53,7 @@ When modifying book categories, update ALL of them identically. Hard mode's auth
 C:\vcpkg\vcpkg install wxwidgets zlib nlohmann-json --triplet x64-windows-static
 ```
 
-Releases: pushing a tag that matches the version in `CMakeLists.txt` (e.g. `v0.5.0-alpha`) runs `.github/workflows/release.yml`, which builds Windows and Linux, runs the tests and publishes a GitHub Release with `Bibirble.exe` and `Bibirble-linux-x86_64` (the files the updater downloads). A tag with a label (`-alpha`) is marked as a pre-release.
+Releases: `.github/workflows/release.yml` reads the version's tag from `CMakeLists.txt` (`python tools/version_tag.py`, e.g. `v0.5.0-alpha`). On a pull request it fails if that tag already exists (every pull request bumps the version). On a push to `main` with an unreleased version it builds Windows and Linux, runs the tests and publishes a GitHub Release with `Bibirble.exe` and `Bibirble-linux-x86_64` (the files the updater downloads), which creates the tag. A tag with a label (`-alpha`) is marked as a pre-release. Pushing a matching tag by hand also works.
 
 CI: `.github/workflows/windows-build.yml` runs `build.ps1` and `story_tests` on GitHub's Windows machine for every push, and saves `Bibirble.exe` as the run's `Bibirble-windows` artifact.
 
@@ -144,6 +144,15 @@ and send it to the user. Plain HTML with **no styling** (no `<style>`, `style=`,
 and **no metadata** (no doctype, `<html>`, `<head>`, `<meta>`, `<title>`): start straight with `<h1>`.
 Work the requirements out from the actual Linux build (`readelf -d` for the linked libraries,
 `objdump -T` for the newest GLIBC/GLIBCXX versions). The full checklist is in `CLAUDE.md`.
+
+## Every pull request: a new version
+
+Any agent (Claude or otherwise): every pull request raises the version in `CMakeLists.txt`
+(`project(Bibirble VERSION x.y.z)`: the patch for fixes, the minor for new features; keep the `alpha` label),
+once per pull request. `python tools/version_tag.py` prints its tag, which must not exist yet
+(`release.yml` fails the pull request if it does). Don't push tags: merging into `main` makes `release.yml`
+build `Bibirble.exe` and `Bibirble-linux-x86_64` and publish the release with that tag. The full checklist is
+in `CLAUDE.md`.
 
 ## Documentation style
 
