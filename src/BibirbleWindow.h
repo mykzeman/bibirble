@@ -32,6 +32,9 @@ private:
     void ShowSettingsScreen();
     void ShowGamePanel();
     void ShowOnly(wxWindow* screen);
+    // Story Mode keeps the usual look in December: switches Theme::StoryLook()
+    // and recolours what's already built (title, buttons, backgrounds).
+    void ApplyTheme(bool story);
     // Landscape (window wider than tall): the number keys go to the right of
     // the verse and guess rows instead of below them. Checked when a game
     // starts and whenever the window is resized.
@@ -102,6 +105,7 @@ private:
     ReturnScreen m_settingsReturnTo = ReturnScreen::Menu;
 
     wxPanel* m_centralPanel;
+    wxStaticText* m_title = nullptr;
     wxBoxSizer* m_mainLayout;
 
     StartScreen* m_startScreen;

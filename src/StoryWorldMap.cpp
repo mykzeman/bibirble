@@ -144,12 +144,17 @@ void StoryWorldMap::OnSize(wxSizeEvent& event) {
         }
         if (GetMinSize().y != height) {
             SetMinSize(wxSize(200, height));
-            CallAfter([this]() {
-                if (wxWindow* parent = GetParent()) {
-                    parent->Layout();
-                    if (auto* scrolled = dynamic_cast<wxScrolledWindow*>(parent)) scrolled->FitInside();
-                }
-            });
+            // One relayout per batch of size changes, not one per event.
+            if (!m_relayoutPending) {
+                m_relayoutPending = true;
+                CallAfter([this]() {
+                    m_relayoutPending = false;
+                    if (wxWindow* parent = GetParent()) {
+                        parent->Layout();
+                        if (auto* scrolled = dynamic_cast<wxScrolledWindow*>(parent)) scrolled->FitInside();
+                    }
+                });
+            }
         }
     }
     m_scaled = wxBitmap();  // rescaled on the next paint

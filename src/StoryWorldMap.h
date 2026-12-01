@@ -68,6 +68,7 @@ private:
     wxImage m_picture;
     wxBitmap m_scaled;  // what's showing (whole picture or close-up) at the current size
     bool m_scaledZoomed = false;
+    bool m_relayoutPending = false;  // a parent relayout is queued (OnSize)
     std::vector<Pin> m_pins;
     std::string m_selected;
     CloseUp m_closeUp;

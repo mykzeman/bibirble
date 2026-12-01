@@ -105,14 +105,12 @@ void BibirbleWindow::SetupUi() {
     m_mainLayout = new wxBoxSizer(wxVERTICAL);
 
     // Header
-    // December: Christmas trees around a red title.
-    wxStaticText* title = new wxStaticText(m_centralPanel, wxID_ANY, Theme::Christmas()
-        ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
-        : wxString("Bibirble"));
+    // December: Christmas trees around a red title (see ApplyTheme()).
+    m_title = new wxStaticText(m_centralPanel, wxID_ANY, "Bibirble");
     wxFont titleFont(24, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
-    title->SetFont(titleFont);
-    if (Theme::Christmas()) title->SetForegroundColour(Theme::Accent());
-    m_mainLayout->Add(title, 0, wxALL | wxALIGN_CENTER, 10);
+    m_title->SetFont(titleFont);
+    m_mainLayout->Add(m_title, 0, wxALL | wxALIGN_CENTER, 10);
+    ApplyTheme(false);
 
 
     // Start screen
@@ -423,7 +421,46 @@ void BibirbleWindow::UpdateDigitKeyColours() {
 }
 
 
+namespace {
+// Swaps one look's colours for the other's on a window and everything in it.
+void RecolourTree(wxWindow* w, const wxColour& oldBg, const wxColour& newBg, const wxColour& oldAccent,
+                  const wxColour& newAccent, const wxColour& oldText, const wxColour& newText) {
+    bool changed = false;
+    if (w->UseBgCol()) {
+        const wxColour bg = w->GetBackgroundColour();
+        if (bg == oldBg) { w->SetBackgroundColour(newBg); changed = true; }
+        else if (bg == oldAccent) { w->SetBackgroundColour(newAccent); changed = true; }
+    }
+    if (w->UseForegroundColour()) {
+        const wxColour fg = w->GetForegroundColour();
+        if (fg == oldText) { w->SetForegroundColour(newText); changed = true; }
+        else if (fg == oldAccent) { w->SetForegroundColour(newAccent); changed = true; }
+    }
+    if (changed) w->Refresh();
+    for (wxWindow* child : w->GetChildren()) {
+        if (!child->IsTopLevel()) RecolourTree(child, oldBg, newBg, oldAccent, newAccent, oldText, newText);
+    }
+}
+}  // namespace
+
+void BibirbleWindow::ApplyTheme(bool story) {
+    const bool changing = Theme::StoryLook() != story;
+    const wxColour oldBg = Theme::Background(), oldAccent = Theme::Accent(), oldText = Theme::AccentText();
+    Theme::StoryLook() = story;
+    if (changing && Theme::ChristmasSeason()) {
+        RecolourTree(m_centralPanel, oldBg, Theme::Background(), oldAccent, Theme::Accent(), oldText,
+                     Theme::AccentText());
+    }
+    m_title->SetLabel(Theme::Christmas()
+        ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
+        : wxString("Bibirble"));
+    m_title->SetForegroundColour(Theme::Christmas() ? Theme::Accent() : wxNullColour);
+    m_title->Refresh();
+}
+
 void BibirbleWindow::ShowOnly(wxWindow* screen) {
+    ApplyTheme(screen == m_storyMapScreen || screen == m_storyScreen ||
+               (screen == m_gamePanel && m_state.mode == GameMode::Story));
     for (wxWindow* w : {static_cast<wxWindow*>(m_startScreen), static_cast<wxWindow*>(m_settingsScreen),
                         static_cast<wxWindow*>(m_storyMapScreen), static_cast<wxWindow*>(m_storyScreen),
                         static_cast<wxWindow*>(m_gamePanel)}) {

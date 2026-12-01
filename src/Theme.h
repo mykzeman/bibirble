@@ -12,9 +12,21 @@ namespace Theme {
 
 // December on the player's own calendar (the same local day the Daily uses),
 // checked once when the app starts.
-inline bool Christmas() {
+inline bool ChristmasSeason() {
     static const bool on = IsChristmasSeason();
     return on;
+}
+
+// Story Mode keeps the usual look all year. BibirbleWindow::ApplyTheme()
+// switches this as the player goes in and out of Story Mode.
+inline bool& StoryLook() {
+    static bool on = false;
+    return on;
+}
+
+// Whether the Christmas look is showing right now.
+inline bool Christmas() {
+    return ChristmasSeason() && !StoryLook();
 }
 
 inline wxColour Background() {
