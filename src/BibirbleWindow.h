@@ -11,9 +11,11 @@
 #include "StoryMapScreen.h"
 #include "StoryProgress.h"
 #include "StoryScreen.h"
+#include "Updater.h"
 #include "WrappingText.h"
 
 #include <map>
+#include <memory>
 #include <random>
 
 class BibirbleWindow : public wxFrame {
@@ -100,6 +102,8 @@ private:
     BibleData m_data;
     GameState m_state;
     PersistenceManager m_persistence;
+    // Checks GitHub for a new version (on start and from Settings) and installs it.
+    std::unique_ptr<Updater> m_updater;
 
     enum class ReturnScreen { Menu, Game };
     ReturnScreen m_settingsReturnTo = ReturnScreen::Menu;

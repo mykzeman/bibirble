@@ -1,0 +1,136 @@
+# Publishes a GitHub Release for every new version, with Bibirble.exe (Windows)
+# and Bibirble-linux-x86_64. The game's updater (src/Updater.cpp) reads this
+# repo's releases and downloads those files.
+#
+# The version lives in CMakeLists.txt (project VERSION + BIBIRBLE_VERSION_LABEL;
+# `python tools/version_tag.py` prints its tag, e.g. v0.5.0-alpha).
+# - Pull request: fails if that tag already exists, so every PR bumps the version.
+# - Push to main: if that version has no release yet, builds Windows and Linux,
+#   runs the tests, and publishes the release (which creates the tag).
+# - Pushing a tag by hand works too; it must match CMakeLists.txt.
+name: Release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      publish: ${{ steps.check.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version tag
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(python3 tools/version_tag.py)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "CMakeLists.txt version: $tag"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "::error file=CMakeLists.txt::$tag is already released. Bump project(Bibirble VERSION ...) in CMakeLists.txt (see CLAUDE.md: Every pull request: a new version)."
+              exit 1
+            fi
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "$tag" ]; then
+            echo "::error::Tag ${{ github.ref_name }} but CMakeLists.txt says $tag"
+            exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag is already released; nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: windows-latest
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install wxwidgets zlib nlohmann-json --triplet x64-windows-static
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT
+
+      - name: Tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/Release/Bibirble.exe
+          if-no-files-found: error
+
+  linux:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        run: sudo apt-get update && sudo apt-get install -y libwxgtk3.2-dev nlohmann-json3-dev zlib1g-dev
+
+      - name: Build
+        run: bash build.sh Release
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - run: cp build/Bibirble Bibirble-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: Bibirble-linux-x86_64
+          if-no-files-found: error
+
+  release:
+    needs: [version, windows, linux]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          # v0.5.0-alpha -> "Bibirble 0.5.0 alpha"; tags with a label are pre-releases.
+          title="Bibirble ${TAG#v}"
+          title="${title/-/ }"
+          extra=""
+          case "$TAG" in *-*) extra="--prerelease" ;; esac
+          gh release create "$TAG" windows/Bibirble.exe linux/Bibirble-linux-x86_64 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --generate-notes $extra

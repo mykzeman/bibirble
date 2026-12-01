@@ -282,3 +282,30 @@ Settings has a Bible version picker: World English Bible (default), King James V
   version's. `icons/bibirble.svg`, `bibirble.png` and `bibirble.ico` (256 to 16 px) were made again from
   Bibirble-web's `icons/icon.svg`.
 - The Credits no longer name another game.
+
+## Version 0.5 alpha and automatic updates
+
+- The game has a version number: v0.5 alpha. It lives only in `CMakeLists.txt` (`project(Bibirble VERSION
+  0.5.0)` and `BIBIRBLE_VERSION_LABEL`), which writes `build/generated/Version.h` from `src/Version.h.in`. The
+  title bar and Settings show it.
+- New `.github/workflows/release.yml`: pushing a tag like `v0.5.0-alpha` builds Windows and Linux, runs the
+  tests, checks the tag matches `CMakeLists.txt`, and publishes a GitHub Release with `Bibirble.exe` and
+  `Bibirble-linux-x86_64`.
+- On start the game asks GitHub for its releases (`src/Updater.h/cpp`, with `wxWebRequest`, so it now links
+  wxWidgets' `net` library). If one is newer it offers Update now, Later or Skip this version (remembered as
+  `skippedUpdate`). `src/AppVersion.h/cpp` (no wx) reads and orders the version tags; tests in
+  `tests/update_tests.cpp`.
+- Update now downloads the new program next to the old one, renames the running one to `Bibirble.old`, puts the
+  new one in its place and restarts. The `.old` file is deleted on the next start. If it can't write there it
+  opens the release page instead.
+- Settings has a new Updates section: the version, a "Check for updates when Bibirble starts" box
+  (`checkForUpdates`) and a Check for updates now button.
+
+## A new version for every pull request
+
+- New rule (`CLAUDE.md`, `AGENTS.md`): every pull request raises the version in `CMakeLists.txt`, the patch for
+  fixes and the minor for new features, keeping the `alpha` label.
+- `tools/version_tag.py` prints the version's tag (like `v0.5.0-alpha`).
+- `.github/workflows/release.yml` now runs on pull requests (fails if the version's tag already exists) and on
+  pushes to `main` (builds `Bibirble.exe` and `Bibirble-linux-x86_64`, runs the tests and publishes the release
+  if that version has none yet). Nobody needs to push tags by hand; the release creates the tag.

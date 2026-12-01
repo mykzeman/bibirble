@@ -1,12 +1,15 @@
 #include "BibirbleWindow.h"
 #include "loading_dialog.h"
 #include "PersistenceManager.h"
+#include "Updater.h"
 #include <wx/wx.h>
 
 class BibirbleApp : public wxApp {
 public:
     bool OnInit() override {
         SetAppName("Bibirble");
+        // The program the last update replaced (see src/Updater.h).
+        Updater::CleanUpOldVersion();
 
         // Load the player's Bible version behind a small progress dialog; the
         // window takes the loaded verses over instead of parsing them again.

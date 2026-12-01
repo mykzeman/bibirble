@@ -6,6 +6,7 @@
 #include <wx/datetime.h>
 
 #include "AgeCheck.h"
+#include "AppVersion.h"
 #include "BibleVersions.h"
 
 namespace {
@@ -139,6 +140,35 @@ void SettingsScreen::SetupUi() {
     card->SetSizer(cardLayout);
     layout->Add(card, 0, wxEXPAND | wxALL, 10);
 
+    // Updates
+    wxPanel* updates = new wxPanel(this);
+    updates->SetBackgroundColour(*wxWHITE);
+    wxBoxSizer* updatesLayout = new wxBoxSizer(wxVERTICAL);
+    wxStaticText* updatesTitle = new wxStaticText(updates, wxID_ANY, "Updates");
+    updatesTitle->SetFont(wxFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+    updatesLayout->Add(updatesTitle, 0, wxALL, 8);
+    updatesLayout->Add(new WrappingText(updates, wxString::FromUTF8(
+                           "\xF0\x9F\x8F\xB7 You have Bibirble v" + AppVersion::Current().DisplayName() + ".")),
+                       0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 8);
+    wxBoxSizer* autoRow = new wxBoxSizer(wxHORIZONTAL);
+    autoRow->Add(new WrappingText(updates, "Check for updates when Bibirble starts"), 1,
+                 wxALIGN_CENTER_VERTICAL | wxALL, 8);
+    m_checkUpdatesCheck = new wxCheckBox(updates, wxID_ANY, "");
+    m_checkUpdatesCheck->SetValue(true);
+    m_checkUpdatesCheck->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent&) {
+        if (m_onCheckForUpdatesChanged) m_onCheckForUpdatesChanged(m_checkUpdatesCheck->GetValue());
+    });
+    autoRow->Add(m_checkUpdatesCheck, 0, wxALIGN_CENTER_VERTICAL | wxALL, 8);
+    updatesLayout->Add(autoRow, 0, wxEXPAND);
+    wxButton* checkNowBtn = new wxButton(updates, wxID_ANY, "Check for updates now");
+    StyleButton(checkNowBtn);
+    checkNowBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (m_onCheckNow) m_onCheckNow();
+    });
+    updatesLayout->Add(checkNowBtn, 0, wxALIGN_CENTER | wxALL, 8);
+    updates->SetSizer(updatesLayout);
+    layout->Add(updates, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+
     // Credits
     wxPanel* credits = new wxPanel(this);
     credits->SetBackgroundColour(*wxWHITE);
@@ -250,4 +280,8 @@ void SettingsScreen::SetCurrentSeedDisplay(const wxString& seed) {
     // gives it enough room instead of clipping the new text.
     m_currentSeedDisplay->InvalidateBestSize();
     Layout();
+}
+
+void SettingsScreen::SetCheckForUpdates(bool on) {
+    if (m_checkUpdatesCheck) m_checkUpdatesCheck->SetValue(on);
 }

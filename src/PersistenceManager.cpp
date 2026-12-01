@@ -37,6 +37,8 @@ void PersistenceManager::Load() {
         if (data.contains("story")) m_story = data["story"];
         m_bibleVersion = data.value("bibleVersion", "");
         m_seenColourGuide = data.value("seenColourGuide", false);
+        m_checkForUpdates = data.value("checkForUpdates", true);
+        m_skippedUpdate = data.value("skippedUpdate", "");
     } catch (...) {
         // Corrupt or unreadable state file: start fresh rather than crash.
     }
@@ -55,6 +57,8 @@ void PersistenceManager::Save() const {
     if (!m_story.is_null()) data["story"] = m_story;
     if (!m_bibleVersion.empty()) data["bibleVersion"] = m_bibleVersion;
     if (m_seenColourGuide) data["seenColourGuide"] = true;
+    if (!m_checkForUpdates) data["checkForUpdates"] = false;
+    if (!m_skippedUpdate.empty()) data["skippedUpdate"] = m_skippedUpdate;
 
     std::ofstream file(m_filePath);
     if (!file.is_open()) return;
@@ -90,5 +94,15 @@ void PersistenceManager::SetBibleVersion(const std::string& id) {
 
 void PersistenceManager::SetSeenColourGuide() {
     m_seenColourGuide = true;
+    Save();
+}
+
+void PersistenceManager::SetCheckForUpdates(bool on) {
+    m_checkForUpdates = on;
+    Save();
+}
+
+void PersistenceManager::SetSkippedUpdate(const std::string& tag) {
+    m_skippedUpdate = tag;
     Save();
 }

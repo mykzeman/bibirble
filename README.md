@@ -21,6 +21,9 @@ src/
 ├── ChristmasVerses.h        # Christmas verses for December (matches Bibirble-web's christmas.js)
 ├── Theme.h                  # App colours and clue colours, with a Christmas look all December
 ├── PersistenceManager.h/cpp # Daily lockout + last-seed persistence (JSON file)
+├── AppVersion.h/cpp         # Version numbers and picking the newest GitHub release (no wx)
+├── Updater.h/cpp            # Checks for a new version, downloads it, swaps it in and restarts
+├── Version.h.in             # The version CMake writes into build/generated/Version.h
 ├── loading_dialog.h         # Loading dialog for data import
 └── bibirble.cpp             # Placeholder for future features
 
@@ -31,6 +34,7 @@ tools/
 ├── split_bible.py           # Splits any other whole-Bible JSON into book files
 ├── sort.py                  # Builds bibles/<id>.json.gz (one per version) and the version lists
 ├── check_story_map.py       # Checks story_map.json against every version
+├── version_tag.py           # Prints the release tag for the version in CMakeLists.txt
 ├── content_filters.py       # R18 (mature) verse patterns shared by both scripts
 └── pick_useful.py           # Builds the "Useful verses only" pool (both games)
 
@@ -216,10 +220,18 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   only never includes them.
 - **Bible order**: the book dropdown lists books Genesis to Revelation.
 - **Persistence**: once-a-day lockout for Daily mode (opening it again shows that day's verse) and last-used seed are remembered between launches.
+- **Updates**: the game is versioned (now v0.5 alpha, set in `CMakeLists.txt`). When it starts it checks this
+  repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
+  now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
+  the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
 - **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
   the clipboard (the same text as the web version).
 
 ## Notes and known issues
+
+- Every pull request raises `project(Bibirble VERSION ...)` in `CMakeLists.txt` (`python tools/version_tag.py`
+  prints its tag). Merging into `main` makes `.github/workflows/release.yml` build Windows and Linux and publish
+  the release the updater looks for, with that tag. A pull request whose version is already released fails.
 
 - `tools/sort.py` keeps prose and poetry verses with at least 7 words. References past 99 (Psalms 100-150,
   Psalm 119:100-176) are skipped, because the guess row only has two chapter digits and two verse digits.
