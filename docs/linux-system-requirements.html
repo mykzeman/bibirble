@@ -6,7 +6,8 @@
 <ul>
 <li>A 64-bit PC (x86-64). ARM computers such as the Raspberry Pi are not supported.</li>
 <li>A desktop with a screen (X11 or Wayland) at least 420 x 420 pixels.</li>
-<li>About 50 MB of disk space and 256 MB of free memory.</li>
+<li>About 50 MB of disk space (100 MB while it installs an update) and 256 MB of free memory.</li>
+<li>An internet connection only to check for and download updates. The game itself plays offline.</li>
 </ul>
 
 <h2>Linux version</h2>
@@ -21,7 +22,7 @@
 <p>Older versions, such as Ubuntu 22.04 or Debian 12, can't run it.</p>
 
 <h2>Libraries to install</h2>
-<p>It uses wxWidgets 3.2 (GTK 3) and zlib. Install them once:</p>
+<p>It uses wxWidgets 3.2 (GTK 3, with its network library for updates) and zlib. Install them once:</p>
 <ul>
 <li>Ubuntu, Linux Mint, Debian: <code>sudo apt install libwxgtk3.2-1t64 zlib1g</code></li>
 <li>Fedora: <code>sudo dnf install wxGTK zlib</code></li>
@@ -30,11 +31,12 @@
 
 <h2>Running it</h2>
 <ol>
-<li>Download <code>Bibirble</code>.</li>
+<li>Download <code>Bibirble-linux-x86_64</code> from the GitHub Releases page and rename it to <code>Bibirble</code>.</li>
 <li>Make it runnable: <code>chmod +x Bibirble</code></li>
 <li>Start it: <code>./Bibirble</code></li>
 </ol>
+<p>To update it, keep <code>Bibirble</code> in a folder you can write to (like your home folder). When a new version is out, it asks when it starts and swaps itself for the new one. Settings has a Check for updates now button.</p>
 <p>To add it to your app menu, copy <code>bibirble.desktop</code> from the source code to <code>~/.local/share/applications/</code> and set its <code>Exec=</code> line to where you saved <code>Bibirble</code>.</p>
 
 <h2>What these requirements come from</h2>
-<p>Worked out from the build itself (version e16f4de, built on Ubuntu 24.04): the libraries it links to are wxWidgets 3.2 (core and base), zlib, libstdc++, libgcc and glibc; the newest symbol versions it uses are GLIBC_2.38 and GLIBCXX_3.4.32.</p>
+<p>Worked out from the build itself (Bibirble v0.5 alpha, version d196975b, built on Ubuntu 24.04): the libraries it links to are wxWidgets 3.2 (core, base and net, which uses libcurl), zlib, libstdc++, libgcc and glibc; the newest symbol versions it uses are GLIBC_2.38 and GLIBCXX_3.4.32.</p>
