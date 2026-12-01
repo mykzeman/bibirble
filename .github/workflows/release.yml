@@ -1,0 +1,97 @@
+# Publishes a GitHub Release when a version tag is pushed (e.g. v0.5.0-alpha).
+# The tag must match the version in CMakeLists.txt (project VERSION +
+# BIBIRBLE_VERSION_LABEL). The game's updater (src/Updater.cpp) reads this
+# repo's releases and downloads Bibirble.exe or Bibirble-linux-x86_64.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: vcpkg-cache
+          key: vcpkg-x64-windows-static-wxwidgets-zlib-nlohmann-json-v1
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install wxwidgets zlib nlohmann-json --triplet x64-windows-static
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build
+        shell: pwsh
+        run: .\build.ps1 -VcpkgPath $env:VCPKG_INSTALLATION_ROOT
+
+      - name: Tests
+        shell: pwsh
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Tag matches the version in CMakeLists.txt
+        shell: pwsh
+        run: |
+          $built = (Get-Content build/version_tag.txt -Raw).Trim()
+          if ($built -ne "${{ github.ref_name }}") { Write-Error "Tag ${{ github.ref_name }} but CMakeLists.txt says $built"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: build/Release/Bibirble.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install wxWidgets, zlib and nlohmann-json
+        run: sudo apt-get update && sudo apt-get install -y libwxgtk3.2-dev nlohmann-json3-dev zlib1g-dev
+
+      - name: Build
+        run: bash build.sh Release
+
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Tag matches the version in CMakeLists.txt
+        run: |
+          built="$(cat build/version_tag.txt)"
+          [ "$built" = "${{ github.ref_name }}" ] || { echo "Tag ${{ github.ref_name }} but CMakeLists.txt says $built"; exit 1; }
+
+      - run: cp build/Bibirble Bibirble-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: Bibirble-linux-x86_64
+          if-no-files-found: error
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # v0.5.0-alpha -> "Bibirble 0.5.0 alpha"; tags with a label are pre-releases.
+          title="Bibirble ${TAG#v}"
+          title="${title/-/ }"
+          extra=""
+          case "$TAG" in *-*) extra="--prerelease" ;; esac
+          gh release create "$TAG" windows/Bibirble.exe linux/Bibirble-linux-x86_64 \
+            --repo "$GITHUB_REPOSITORY" --title "$title" --generate-notes $extra
