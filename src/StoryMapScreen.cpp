@@ -7,6 +7,7 @@
 #include <wx/mstream.h>
 #include <wx/wrapsizer.h>
 
+#include <algorithm>
 #include <map>
 
 namespace {
@@ -255,7 +256,12 @@ void StoryMapScreen::ShowMap(const StoryMap& map, const StoryProgress& progress,
         regionTitle->SetFont(BoldFont(14));
         regionTitle->SetForegroundColour(Theme::Accent());
         layout->Add(regionTitle, 0, wxLEFT | wxRIGHT | wxTOP, 12);
-        for (const auto& shown : byRegion[m_selectedRegion]) {
+        // Unlocked levels first, each group still in story order.
+        std::vector<Shown>& levels = byRegion[m_selectedRegion];
+        std::stable_partition(levels.begin(), levels.end(), [&progress](const Shown& shown) {
+            return progress.IsUnlocked(shown.level->key);
+        });
+        for (const auto& shown : levels) {
             AddLevelRow(layout, *shown.level, shown.areaTitle, progress, bible, allowMature, nextUp);
         }
     }
@@ -275,10 +281,13 @@ void StoryMapScreen::AddLevelRow(wxSizer* sizer, const StoryLevel& level, const 
     row->SetBackgroundColour(unlocked ? *wxWHITE : wxColour(225, 225, 225));
     wxBoxSizer* rs = new wxBoxSizer(wxHORIZONTAL);
     wxBoxSizer* info = new wxBoxSizer(wxVERTICAL);
-    // Which part of the story the level belongs to ("Promises").
-    wxStaticText* area = new wxStaticText(row, wxID_ANY, areaTitle);
-    area->SetForegroundColour(wxColour(150, 120, 80));
-    info->Add(area, 0, wxBOTTOM, 1);
+    // Which part of the story the level belongs to ("Promises"), shown
+    // just under the level's title.
+    auto addArea = [&]() {
+        wxStaticText* area = new wxStaticText(row, wxID_ANY, areaTitle);
+        area->SetForegroundColour(wxColour(150, 120, 80));
+        info->Add(area, 0, wxBOTTOM, 2);
+    };
 
     const wxString name = (level.isBonus ? wxString::FromUTF8(kCrystal) + " " : wxString()) +
                           wxString::FromUTF8(level.title);
@@ -286,6 +295,7 @@ void StoryMapScreen::AddLevelRow(wxSizer* sizer, const StoryLevel& level, const 
         wxStaticText* t = new wxStaticText(row, wxID_ANY, wxString::FromUTF8(kLock) + " " + name);
         t->SetForegroundColour(wxColour(120, 120, 120));
         info->Add(t, 0, wxBOTTOM, 2);
+        addArea();
         if (nextUp.count(level.key)) {
             wxStaticText* need = new wxStaticText(row, wxID_ANY, wxString::Format("Needs %d %s (you have %d)",
                 progress.StarsNeeded(level), wxString::FromUTF8(kStar), progress.TotalStars()));
@@ -306,6 +316,7 @@ void StoryMapScreen::AddLevelRow(wxSizer* sizer, const StoryLevel& level, const 
         wxStaticText* t = new wxStaticText(row, wxID_ANY, name);
         t->SetFont(BoldFont(11));
         info->Add(t, 0, wxBOTTOM, 2);
+        addArea();
         info->Add(new wxStaticText(row, wxID_ANY, StarString(stars, level.MaxStars())), 0, wxBOTTOM, 2);
         WrappingText* note = new WrappingText(row, wxString::FromUTF8(
             "Not in the " + std::string(bible.version().name) + ". Pick another Bible in Settings to play it."));
@@ -319,6 +330,7 @@ void StoryMapScreen::AddLevelRow(wxSizer* sizer, const StoryLevel& level, const 
     wxStaticText* t = new wxStaticText(row, wxID_ANY, name);
     t->SetFont(BoldFont(11));
     info->Add(t, 0, wxBOTTOM, 2);
+    addArea();
     wxStaticText* starText = new wxStaticText(row, wxID_ANY, StarString(stars, level.MaxStars()));
     starText->SetForegroundColour(wxColour(200, 150, 0));
     starText->SetFont(BoldFont(13));

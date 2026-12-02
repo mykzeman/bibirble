@@ -411,7 +411,8 @@ happens: Egypt for Joseph and the plagues, Moab for Deuteronomy and Ruth, Babylo
 Persia for Esther, Asia Minor for Paul's journeys and the seven churches, Patmos for Revelation, and so on.
 Each region with levels gets a pin: orange when something there can be played, gold when every level there
 is passed, grey while it's all locked. Picking a pin lists that region's levels under the map; it opens on
-the region you're up to.
+the region you're up to. The list puts the **unlocked** levels first and the locked ones after, each group in
+story order, and each level shows its **title** at the top with its story area just under it.
 
 - **Close-up:** the land around Israel is too crowded for one pin each, so `closeUp` names a square of the
   picture (`x`, `y`, `size` in percent, plus `pinX`/`pinY`). On the whole map, the regions inside it share

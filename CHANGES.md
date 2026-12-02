@@ -318,3 +318,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - It needs the repo secret `BUTLER_API_KEY` (an itch.io API key) and the repo variable `ITCH_GAME` (like
   `yourname/bibirble`). While either is missing the job is skipped with a note, so releases still work.
 - The version is now v0.5.1 alpha (no game changes).
+
+## Version 0.5.2 alpha: Story level list puts titles and unlocked levels first
+
+- Each level in the Story map's list now shows its title at the top, with its story area ("Promises") under
+  it instead of above it, so the level's name is the first thing you read (`StoryMapScreen::AddLevelRow`).
+- A place's level list puts its unlocked levels first and the locked ones after, each group still in story
+  order (`StoryMapScreen::Rebuild`), so the levels you can play aren't hidden under locked ones.
+- The version is now v0.5.2 alpha.
