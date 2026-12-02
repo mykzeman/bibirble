@@ -136,7 +136,7 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
-        "Updates: Bibirble (now v0.5 alpha) checks for a new version when it "
+        "Updates: Bibirble checks for a new version when it "
         "starts and can install it for you. Settings has a Check now button.",
         "Same seed, any Bible: a seed (and the Daily) now gives the same "
         "verse in every Bible version that has it.",

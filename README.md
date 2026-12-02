@@ -231,7 +231,8 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
 
 - Every pull request raises `project(Bibirble VERSION ...)` in `CMakeLists.txt` (`python tools/version_tag.py`
   prints its tag). Merging into `main` makes `.github/workflows/release.yml` build Windows and Linux and publish
-  the release the updater looks for, with that tag. A pull request whose version is already released fails.
+  the release the updater looks for, with that tag, and uploads it to itch.io (once the `BUTLER_API_KEY`
+  secret and `ITCH_GAME` variable are set). A pull request whose version is already released fails.
 
 - `tools/sort.py` keeps prose and poetry verses with at least 7 words. References past 99 (Psalms 100-150,
   Psalm 119:100-176) are skipped, because the guess row only has two chapter digits and two verse digits.
