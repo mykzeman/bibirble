@@ -309,3 +309,12 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - `.github/workflows/release.yml` now runs on pull requests (fails if the version's tag already exists) and on
   pushes to `main` (builds `Bibirble.exe` and `Bibirble-linux-x86_64`, runs the tests and publishes the release
   if that version has none yet). Nobody needs to push tags by hand; the release creates the tag.
+
+## Version 0.5.1 alpha: releases go to itch.io too
+
+- `.github/workflows/release.yml` has a new `itch` job. After a release is published it uploads `Bibirble.exe`
+  and `Bibirble-linux-x86_64` to itch.io with butler (`remarkablegames/setup-butler@v3.0.4`), as the `windows`
+  and `linux` channels, with the release's version number.
+- It needs the repo secret `BUTLER_API_KEY` (an itch.io API key) and the repo variable `ITCH_GAME` (like
+  `yourname/bibirble`). While either is missing the job is skipped with a note, so releases still work.
+- The version is now v0.5.1 alpha (no game changes).

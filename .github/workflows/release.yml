@@ -134,3 +134,41 @@ jobs:
           case "$TAG" in *-*) extra="--prerelease" ;; esac
           gh release create "$TAG" windows/Bibirble.exe linux/Bibirble-linux-x86_64 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$title" --generate-notes $extra
+
+  # Uploads the same release to itch.io with butler, as the "windows" and
+  # "linux" channels. Needs the repo secret BUTLER_API_KEY (an itch.io API key,
+  # https://itch.io/user/settings/api-keys) and the repo variable ITCH_GAME
+  # (user/game, e.g. yourname/bibirble). Skipped while either is missing.
+  itch:
+    needs: [version, release]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+      ITCH_GAME: ${{ vars.ITCH_GAME }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Check itch.io settings
+        id: settings
+        run: |
+          if [ -z "$BUTLER_API_KEY" ] || [ -z "$ITCH_GAME" ]; then
+            echo "::notice::Skipping itch.io: set the BUTLER_API_KEY secret and the ITCH_GAME variable to upload there."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.settings.outputs.ready == 'true'
+
+      - name: setup-butler
+        if: steps.settings.outputs.ready == 'true'
+        uses: remarkablegames/setup-butler@v3.0.4
+
+      - name: Upload to itch.io
+        if: steps.settings.outputs.ready == 'true'
+        run: |
+          # Artifacts lose the run permission; the itch app needs it on Linux.
+          chmod +x linux/Bibirble-linux-x86_64
+          butler push windows "$ITCH_GAME:windows" --userversion "${TAG#v}"
+          butler push linux "$ITCH_GAME:linux" --userversion "${TAG#v}"
