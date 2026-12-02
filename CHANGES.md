@@ -318,3 +318,19 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - It needs the repo secret `BUTLER_API_KEY` (an itch.io API key) and the repo variable `ITCH_GAME` (like
   `yourname/bibirble`). While either is missing the job is skipped with a note, so releases still work.
 - The version is now v0.5.1 alpha (no game changes).
+
+## Version 0.6.0 alphaview: the Story map fills the screen
+
+- Story Mode's map is now the whole screen (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`). The big
+  "Bibirble" title and the "Story Mode" heading are gone from this screen (`BibirbleWindow::ShowOnly()`).
+- It moves like an online map: drag to slide it, zoom with the mouse wheel, a pinch, a double-click or the
+  + / - buttons, and slide it with the arrow pad (hold an arrow to keep going) or the arrow keys. The middle
+  button shows the whole map again.
+- The land around Israel shares one 🔍 pin until you zoom in; tapping it zooms in so each place has its own pin.
+- The Main Menu button, the star total, the colour hint and the off-map places (Eden, Uz) sit on the map.
+- Tapping a place opens its levels in a brown box over the bottom of the map. The level cards look the same
+  as before (white, with stars, Play / Retry / Continue and Hard Mode). The box scrolls when a place has many
+  levels, and closes with its X or a tap on the map. The "In progress" card is gone: the level's own card says
+  Continue, and the map opens on that place.
+- The version label is now "alphaview" (alpha preview): `v0.6.0-alphaview`. Labels sort alphabetically, so it
+  comes after 0.6.0 alpha and before a beta; `tests/update_tests.cpp` checks this.

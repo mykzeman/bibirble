@@ -9,6 +9,8 @@ src/
 ├── main.cpp                 # Application entry point
 ├── BibirbleWindow.h/cpp     # Main frame: screen switching, turn processing, keyboard (with the Submit key)
 ├── StartScreen.h/cpp        # Mode-select landing screen (Daily/Random/Settings)
+├── StoryMapScreen.h/cpp     # Story Mode's map screen: the map plus the brown box of the picked place's levels
+├── StoryWorldMap.h/cpp      # The full-screen Bible-lands map: pins, drag/zoom, arrow pad, Main Menu and stars
 ├── SettingsScreen.h/cpp     # Hard Mode + Useful verses toggles, seed entry/randomize/readout
 ├── GameRow.h/cpp            # Bible verse input row component (its book list draws itself, so its colour shows)
 ├── ColourGuideDialog.h/cpp  # "What the colours mean" pop-up (first game, and the game's button)
@@ -220,7 +222,10 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   only never includes them.
 - **Bible order**: the book dropdown lists books Genesis to Revelation.
 - **Persistence**: once-a-day lockout for Daily mode (opening it again shows that day's verse) and last-used seed are remembered between launches.
-- **Updates**: the game is versioned (now v0.5 alpha, set in `CMakeLists.txt`). When it starts it checks this
+- **Story Mode map**: the map of the Bible lands fills the whole screen. Drag it, zoom with the mouse wheel,
+  a pinch or the + / - buttons, or slide it with the arrow pad. Tap a place and its levels open in a brown
+  box over the bottom of the map. (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`)
+- **Updates**: the game is versioned (now v0.6 alphaview, an alpha preview, set in `CMakeLists.txt`). When it starts it checks this
   repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)

@@ -6,7 +6,7 @@
 <ul>
 <li>A 64-bit PC (x86-64). ARM computers such as the Raspberry Pi are not supported.</li>
 <li>A desktop with a screen (X11 or Wayland) at least 420 x 420 pixels.</li>
-<li>About 50 MB of disk space (100 MB while it installs an update) and 256 MB of free memory. In testing it used about 165 MB once a game was open.</li>
+<li>About 50 MB of disk space (100 MB while it installs an update) and 256 MB of free memory. In testing it used about 180 MB with the Story Mode map open.</li>
 <li>An internet connection only to check for and download updates. The game itself plays offline.</li>
 </ul>
 
@@ -39,5 +39,5 @@
 <p>To add it to your app menu, copy <code>bibirble.desktop</code> from the source code to <code>~/.local/share/applications/</code> and set its <code>Exec=</code> line to where you saved <code>Bibirble</code>.</p>
 
 <h2>What these requirements come from</h2>
-<p>Worked out from the build itself (Bibirble v0.5.1 alpha, version d5e99cbc, built on Ubuntu 24.04): the libraries it links to are wxWidgets 3.2 (core, base and net, which uses libcurl), zlib, libstdc++, libgcc and glibc; the newest symbol versions it uses are GLIBC_2.38 and GLIBCXX_3.4.32.</p>
-<p>Measured on that build: the program file is 48 MB (49,352,136 bytes). Started on a 4-core x86-64 machine with a virtual screen, it loaded in about 5 seconds, used under 1 second of processor time to get there and peaked at 166 MB of memory, which stayed flat while it sat idle.</p>
+<p>Worked out from the build itself (Bibirble v0.6.0 alphaview, version 289c0347, built on Ubuntu 24.04): the libraries it links to are wxWidgets 3.2 (core, base and net, which uses libcurl), zlib, libstdc++, libgcc and glibc; the newest symbol versions it uses are GLIBC_2.38 and GLIBCXX_3.4.32.</p>
+<p>Measured on that build: the program file is 48 MB (49,390,568 bytes). Started on a 4-core x86-64 machine with a virtual screen, it loaded in about 5 seconds, and with the full-screen Story Mode map open, moved and zoomed, it peaked at 175 MB (179,020 KB) of memory.</p>

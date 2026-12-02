@@ -136,6 +136,10 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Full-screen map: Story Mode's map now fills the whole screen. Drag "
+        "it, zoom with the + and - buttons, the mouse wheel or a pinch, or "
+        "slide it with the arrow pad. Tap a place and its levels open in a "
+        "brown box at the bottom.",
         "Updates: Bibirble checks for a new version when it "
         "starts and can install it for you. Settings has a Check now button.",
         "Same seed, any Bible: a seed (and the Daily) now gives the same "

@@ -410,14 +410,14 @@ as percentages of the picture's width and height), and every level names the `re
 happens: Egypt for Joseph and the plagues, Moab for Deuteronomy and Ruth, Babylon for Daniel and Ezekiel,
 Persia for Esther, Asia Minor for Paul's journeys and the seven churches, Patmos for Revelation, and so on.
 Each region with levels gets a pin: orange when something there can be played, gold when every level there
-is passed, grey while it's all locked. Picking a pin lists that region's levels under the map; it opens on
-the region you're up to.
+is passed, grey while it's all locked. Picking a pin opens that region's levels in a brown box over the
+bottom of the map; it opens on the region you're up to (see **The map screen** below).
 
 - **Close-up:** the land around Israel is too crowded for one pin each, so `closeUp` names a square of the
   picture (`x`, `y`, `size` in percent, plus `pinX`/`pinY`). On the whole map, the regions inside it share
-  one 🔍 pin; clicking it zooms in, where each place has its own named pin, and "Whole map" zooms out.
+  one 🔍 pin; clicking it zooms in, where each place has its own named pin. Zooming back out joins them again.
 - **Off the map:** places nobody can pin down (the Garden of Eden, the Land of Uz) are `"offMap": true`:
-  buttons under the map instead of a guessed spot.
+  buttons along the bottom of the map instead of a guessed spot.
 - **Approximate:** places whose spot is only traditional (Mount Sinai at Jebel Musa in the south of the
   Sinai peninsula; the Red Sea crossing at the north end of the Gulf of Suez) are `"approximate": true`:
   pinned with a dashed ring and an "(approx.)" label.
@@ -437,3 +437,20 @@ Story bar shows the next step from the game's state (`BibirbleWindow::UpdateTuto
 pick a book, type the chapter and verse digits, press Enter or the Submit key, then what *this* guess's colours
 mean (book brown/tan/black, how many digits were brown or tan), the number keys' colours and the 7 tries;
 verse 2 explains stars and passing, verse 3 unlocking. "Skip tips" hides it for the session.
+
+## The map screen
+
+The map is the whole Story Mode screen, with no "Bibirble" title above it. It moves like an online map
+(`src/StoryWorldMap.h/cpp`).
+
+- **Moving:** drag the map, or use the arrow pad in the bottom right (a tap slides a quarter of the screen;
+  holding keeps it sliding) or the arrow keys. The map never shows past its edges; an arrow greys out at an edge.
+- **Zooming:** the mouse wheel, a pinch, a double-click, the **+** / **-** buttons or the + and - keys. The
+  smallest zoom still fills the screen. The middle button of the pad (or Home) shows the whole map again.
+- **On the map:** the Main Menu button (top left), the star total (top right), the colour hint, and the
+  off-map places as buttons (bottom left). On a short window the hint is left out and the pad gets smaller.
+- **Level box:** picking a place opens a **brown box** over the bottom of the map with the place's name, an X
+  to close it, and its levels on the same white cards as before. It takes at most about half the screen and
+  scrolls inside itself. The map slides so the picked pin shows above it. Tapping the map closes it.
+- **Where it opens:** the first time, the map moves to the region you're up to; after that it stays where you
+  left it, even after playing a level.

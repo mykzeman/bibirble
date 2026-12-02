@@ -143,7 +143,7 @@ void BibirbleWindow::SetupUi() {
     m_storyMapScreen = new StoryMapScreen(m_centralPanel);
     m_storyMapScreen->SetOnBack([this]() { ShowStartScreen(); });
     m_storyMapScreen->SetOnPlay([this](const std::string& key, bool hard) { OnStoryPlay(key, hard); });
-    m_mainLayout->Add(m_storyMapScreen, 1, wxEXPAND | wxALL, 5);
+    m_mainLayout->Add(m_storyMapScreen, 1, wxEXPAND);  // edge to edge: the map is the whole screen
 
     // Story Mode story pages (with their puzzles)
     m_storyScreen = new StoryScreen(m_centralPanel);
@@ -478,6 +478,8 @@ void BibirbleWindow::ShowOnly(wxWindow* screen) {
                         static_cast<wxWindow*>(m_gamePanel)}) {
         m_mainLayout->Show(w, w == screen);
     }
+    // The Story map fills the window, so no "Bibirble" title above it.
+    m_mainLayout->Show(m_title, screen != m_storyMapScreen);
     if (m_storyHud->GetContainingSizer()) {
         m_storyHud->GetContainingSizer()->Show(m_storyHud, m_state.mode == GameMode::Story);
     }
