@@ -34,6 +34,10 @@ void TestOrder() {
     CHECK(V("v0.5.0") < V("v0.6.0-alpha"));
     CHECK(V("v0.9.9") < V("v0.10.0-alpha"));
     CHECK(V("v0.5-alpha") == V("v0.5.0-alpha"));
+    // "alphaview" (alpha preview) sorts after alpha and before beta.
+    CHECK(V("v0.5.1-alpha") < V("v0.6.0-alphaview"));
+    CHECK(V("v0.6.0-alpha") < V("v0.6.0-alphaview"));
+    CHECK(V("v0.6.0-alphaview") < V("v0.6.0-beta"));
     CHECK(!(V("v1.0.0") < V("v1.0.0")));
 }
 

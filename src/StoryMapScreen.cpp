@@ -1,6 +1,5 @@
 #include "StoryMapScreen.h"
 #include "EmbeddedData.h"
-#include "StoryWorldMap.h"
 #include "Theme.h"
 #include "WrappingText.h"
 
@@ -14,7 +13,6 @@ const char* kStar = "\xE2\x98\x85";        // ★
 const char* kEmptyStar = "\xE2\x98\x86";   // ☆
 const char* kLock = "\xF0\x9F\x94\x92";    // 🔒
 const char* kCrystal = "\xF0\x9F\x94\xAE"; // 🔮
-const char* kBook = "\xF0\x9F\x93\x96";    // 📖
 const char* kPin = "\xF0\x9F\x93\x8D";     // 📍
 
 wxFont BoldFont(int size) {
@@ -36,19 +34,39 @@ wxString StarString(int stars, int maxStars) {
     return out;
 }
 
-StoryMapScreen::StoryMapScreen(wxWindow* parent) : wxScrolledWindow(parent) {
-    SetScrollRate(0, 10);
-    // Always keep the scrollbar's space. The map's height follows its width,
-    // so a scrollbar that came and went would change the width, then the
-    // height, then the scrollbar again, forever (the app froze on resize).
-    ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_ALWAYS);
+StoryMapScreen::StoryMapScreen(wxWindow* parent) : wxPanel(parent) {
     SetBackgroundColour(Theme::Background());
+    wxImage picture;
     std::string png;
     if (ReadStoryMapImage(png)) {
         if (!wxImage::FindHandler(wxBITMAP_TYPE_PNG)) wxImage::AddHandler(new wxPNGHandler);
         wxMemoryInputStream stream(png.data(), png.size());
-        m_picture.LoadFile(stream, wxBITMAP_TYPE_PNG);
+        picture.LoadFile(stream, wxBITMAP_TYPE_PNG);
     }
+    // The map fills the whole screen; everything else sits on top of it.
+    m_worldMap = new StoryWorldMap(this, picture);
+    m_worldMap->SetOnBack([this]() { if (m_onBack) m_onBack(); });
+    m_worldMap->SetOnSelect([this](const std::string& id) {
+        m_selectedRegion = id;
+        m_boxOpen = true;
+        Rebuild();
+        m_worldMap->RevealRegion(id);
+    });
+    m_worldMap->SetOnEmptyClick([this]() {
+        if (!m_boxOpen) return;
+        m_boxOpen = false;
+        Rebuild();
+    });
+    // The brown box of levels, over the bottom of the map.
+    m_box = new wxScrolledWindow(m_worldMap, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
+    m_box->SetScrollRate(0, 10);
+    m_box->SetBackgroundColour(Theme::ClueColour(GuessColor::Green));
+    m_box->Hide();
+    m_worldMap->SetLevelBox(m_box);
+
+    wxBoxSizer* layout = new wxBoxSizer(wxVERTICAL);
+    layout->Add(m_worldMap, 1, wxEXPAND);
+    SetSizer(layout);
 }
 
 void StoryMapScreen::Rebuild() {
@@ -61,54 +79,27 @@ void StoryMapScreen::ShowMap(const StoryMap& map, const StoryProgress& progress,
     m_progress = &progress;
     m_bible = &bible;
     m_allowMature = allowMature;
-    Freeze();
-    DestroyChildren();
-    wxBoxSizer* layout = new wxBoxSizer(wxVERTICAL);
-
-    // Header: back button, title, total stars.
-    wxBoxSizer* header = new wxBoxSizer(wxHORIZONTAL);
-    wxButton* back = AccentButton(this, "Main Menu");
-    back->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { if (m_onBack) m_onBack(); });
-    header->Add(back, 0, wxALL | wxALIGN_CENTER_VERTICAL, 5);
-    wxStaticText* title = new wxStaticText(this, wxID_ANY, wxString::FromUTF8(kBook) + " Story Mode");
-    title->SetFont(BoldFont(16));
-    header->Add(title, 1, wxALL | wxALIGN_CENTER_VERTICAL, 5);
-    wxStaticText* total = new wxStaticText(this, wxID_ANY,
-        wxString::FromUTF8(kStar) + wxString::Format(" %d", progress.TotalStars()));
-    total->SetFont(BoldFont(14));
-    header->Add(total, 0, wxALL | wxALIGN_CENTER_VERTICAL, 5);
-    layout->Add(header, 0, wxEXPAND | wxALL, 5);
+    m_box->Freeze();
+    m_box->DestroyChildren();
+    wxBoxSizer* box = new wxBoxSizer(wxVERTICAL);
+    m_box->SetSizer(box);
+    m_worldMap->SetHud(progress.TotalStars(), wxString::FromUTF8(
+        "Drag to move, scroll or pinch to zoom. Orange: levels to play. Gold: all passed. Grey: still locked."));
 
     if (!map.IsLoaded()) {
         wxString msg = "Story Mode couldn't load its map:\n";
         for (const auto& e : map.Errors()) msg += "\n- " + wxString::FromUTF8(e);
-        WrappingText* err = new WrappingText(this, msg);
-        layout->Add(err, 0, wxEXPAND | wxALL, 10);
-        SetSizer(layout);
-        Thaw();
+        WrappingText* err = new WrappingText(m_box, msg);
+        err->SetForegroundColour(*wxWHITE);
+        box->Add(err, 0, wxEXPAND | wxALL, 10);
+        m_worldMap->SetPins({}, {}, "");
+        m_box->Show();
+        m_box->Thaw();
+        m_worldMap->RelayoutBox();
         return;
     }
 
-    // An attempt in progress: offer to continue it.
     const StoryRun& run = progress.Run();
-    if (run.active) {
-        const StoryLevel* lvl = map.FindLevel(run.levelKey);
-        if (lvl && lvl->available) {
-            wxPanel* card = new wxPanel(this);
-            card->SetBackgroundColour(*wxWHITE);
-            wxBoxSizer* cs = new wxBoxSizer(wxHORIZONTAL);
-            WrappingText* t = new WrappingText(card, wxString::Format("In progress: %s (verse %d of %d)",
-                wxString::FromUTF8(lvl->title), run.solvedCount + 1, StoryProgress::kVersesPerLevel));
-            cs->Add(t, 1, wxALL | wxALIGN_CENTER_VERTICAL, 8);
-            wxButton* cont = AccentButton(card, "Continue");
-            const std::string key = run.levelKey;
-            const bool hard = run.hardMode;
-            cont->Bind(wxEVT_BUTTON, [this, key, hard](wxCommandEvent&) { if (m_onPlay) m_onPlay(key, hard); });
-            cs->Add(cont, 0, wxALL | wxALIGN_CENTER_VERTICAL, 8);
-            card->SetSizer(cs);
-            layout->Add(card, 0, wxEXPAND | wxALL, 8);
-        }
-    }
 
     // The next locked level on each path (its predecessor is passed), which
     // shows how many stars it needs.
@@ -191,14 +182,6 @@ void StoryMapScreen::ShowMap(const StoryMap& map, const StoryProgress& progress,
     }
     if (m_selectedRegion.empty() && !pins.empty()) m_selectedRegion = pins.front().id;
 
-    // The first time, open zoomed in if you're up to a place around Israel.
-    const StoryRegion* selectedRegion = map.FindRegion(m_selectedRegion);
-    if (!m_zoomDecided) {
-        m_zoomed = selectedRegion && map.CloseUp().Contains(*selectedRegion);
-        m_zoomDecided = true;
-    }
-
-    StoryWorldMap* worldMap = new StoryWorldMap(this, m_picture);
     StoryWorldMap::CloseUp closeUp;
     closeUp.name = wxString::FromUTF8(map.CloseUp().name);
     closeUp.x = map.CloseUp().x;
@@ -206,71 +189,55 @@ void StoryMapScreen::ShowMap(const StoryMap& map, const StoryProgress& progress,
     closeUp.size = map.CloseUp().size;
     closeUp.pinX = map.CloseUp().pinX;
     closeUp.pinY = map.CloseUp().pinY;
-    worldMap->SetCloseUp(closeUp, m_zoomed);
-    worldMap->SetPins(pins, m_selectedRegion);
-    worldMap->SetOnZoom([this](bool zoomed) { m_zoomed = zoomed; });
-    worldMap->SetOnSelect([this](const std::string& id) {
-        m_selectedRegion = id;
-        // Rebuilding destroys the map panel, so not from inside its handler.
-        CallAfter([this]() { Rebuild(); });
-    });
-    layout->Add(worldMap, 0, wxEXPAND | wxLEFT | wxRIGHT, 8);
+    m_worldMap->SetCloseUp(closeUp);
+    m_worldMap->SetPins(pins, offMap, m_selectedRegion);
 
-    // Places nobody can pin down sit beside the map, not guessed onto it.
-    if (!offMap.empty()) {
-        wxWrapSizer* off = new wxWrapSizer(wxHORIZONTAL);
-        wxStaticText* offTitle = new wxStaticText(this, wxID_ANY, "Off the map (place unknown):");
-        offTitle->SetForegroundColour(wxColour(110, 100, 80));
-        off->Add(offTitle, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
-        for (const auto& place : offMap) {
-            const bool selected = place.id == m_selectedRegion;
-            wxButton* b = new wxButton(this, wxID_ANY, wxString::Format("%s (%d)", place.name, place.levels),
-                                       wxDefaultPosition, wxDefaultSize, wxBORDER_NONE);
-            const wxColour colour = place.state == StoryWorldMap::PinState::Done ? wxColour(222, 170, 20)
-                                  : place.state == StoryWorldMap::PinState::Open ? Theme::Accent()
-                                  : wxColour(150, 150, 150);
-            b->SetBackgroundColour(selected ? colour.ChangeLightness(75) : colour);
-            b->SetForegroundColour(*wxWHITE);
-            b->SetFont(BoldFont(selected ? 11 : 10));
-            const std::string id = place.id;
-            b->Bind(wxEVT_BUTTON, [this, id](wxCommandEvent&) {
-                m_selectedRegion = id;
-                CallAfter([this]() { Rebuild(); });
-            });
-            off->Add(b, 0, wxALL, 3);
-        }
-        layout->Add(off, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-    }
-
-    WrappingText* hint = new WrappingText(this, wxString::FromUTF8(
-        "Pick a place to see its levels; the \xF0\x9F\x94\x8D Israel pin zooms in. Orange: levels to play. "
-        "Gold: all passed. Grey: still locked."));
-    hint->SetForegroundColour(wxColour(110, 100, 80));
-    layout->Add(hint, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
-
-    if (const StoryRegion* region = map.FindRegion(m_selectedRegion)) {
-        wxStaticText* regionTitle = new wxStaticText(this, wxID_ANY,
+    // The brown box: the picked place's name, a close button, then its levels
+    // on white cards.
+    const StoryRegion* region = map.FindRegion(m_selectedRegion);
+    if (region && m_boxOpen) {
+        wxBoxSizer* head = new wxBoxSizer(wxHORIZONTAL);
+        wxStaticText* regionTitle = new wxStaticText(m_box, wxID_ANY,
             wxString::FromUTF8(kPin) + " " + wxString::FromUTF8(region->name) +
             (region->approximate ? " (approximate spot)" : ""));
         regionTitle->SetFont(BoldFont(14));
-        regionTitle->SetForegroundColour(Theme::Accent());
-        layout->Add(regionTitle, 0, wxLEFT | wxRIGHT | wxTOP, 12);
+        regionTitle->SetForegroundColour(wxColour(250, 240, 220));
+        head->Add(regionTitle, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, 6);
+        wxButton* close = new wxButton(m_box, wxID_ANY, wxString::FromUTF8("\xE2\x9C\x95"),  // ✕
+                                       wxDefaultPosition, FromDIP(wxSize(32, 28)), wxBORDER_NONE);
+        close->SetBackgroundColour(wxColour(250, 240, 220));
+        close->SetForegroundColour(Theme::ClueColour(GuessColor::Green));
+        close->SetFont(BoldFont(11));
+        close->SetToolTip("Close");
+        close->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            m_boxOpen = false;
+            // Closing destroys this button, so not from inside its handler.
+            CallAfter([this]() { Rebuild(); });
+        });
+        head->Add(close, 0, wxALIGN_CENTER_VERTICAL);
+        box->Add(head, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
         for (const auto& shown : byRegion[m_selectedRegion]) {
-            AddLevelRow(layout, *shown.level, shown.areaTitle, progress, bible, allowMature, nextUp);
+            AddLevelRow(m_box, box, *shown.level, shown.areaTitle, progress, bible, allowMature, nextUp);
         }
+        box->AddSpacer(8);
+        m_box->Show();
+    } else {
+        m_box->Hide();
     }
-    layout->AddSpacer(10);
+    m_box->Thaw();
+    m_worldMap->RelayoutBox();
 
-    SetSizer(layout);
-    FitInside();
-    Thaw();
-    Layout();
+    // The first time, move the map to where you're up to.
+    if (!m_revealed && !m_selectedRegion.empty()) {
+        m_revealed = true;
+        m_worldMap->RevealRegion(m_selectedRegion, false);
+    }
 }
 
-void StoryMapScreen::AddLevelRow(wxSizer* sizer, const StoryLevel& level, const wxString& areaTitle,
+void StoryMapScreen::AddLevelRow(wxWindow* parent, wxSizer* sizer, const StoryLevel& level, const wxString& areaTitle,
                                  const StoryProgress& progress, const BibleData& bible, bool allowMature,
                                  const std::set<std::string>& nextUp) {
-    wxPanel* row = new wxPanel(this);
+    wxPanel* row = new wxPanel(parent);
     const bool unlocked = progress.IsUnlocked(level.key);
     row->SetBackgroundColour(unlocked ? *wxWHITE : wxColour(225, 225, 225));
     wxBoxSizer* rs = new wxBoxSizer(wxHORIZONTAL);
