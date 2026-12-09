@@ -409,6 +409,10 @@ void TestHardModeAndShare(const BibleData& bible) {
     CHECK(share.rfind("Bibirble Random (seed 42) KJV 2/7*", 0) == 0);
     CHECK(share.find("Galatians") == std::string::npos && share.find("5:22") == std::string::npos);
     CHECK(share.find("Could you beat this score?") != std::string::npos);
+    CHECK(share.find("Play: https://bibirble.app/?seed=42\n") != std::string::npos);
+    CHECK(share.find("Download: https://mykzeman.itch.io/bibirble") != std::string::npos);
+    hard.usefulOnly = true;
+    CHECK(hard.ShareLink() == "https://bibirble.app/?seed=42&useful=1");
 }
 }  // namespace
 

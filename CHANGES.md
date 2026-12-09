@@ -326,3 +326,51 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - A place's level list puts its unlocked levels first and the locked ones after, each group still in story
   order (`StoryMapScreen::Rebuild`), so the levels you can play aren't hidden under locked ones.
 - The version is now v0.5.2 alpha.
+
+## Version 0.6.0 alpha: the Story map fills the screen
+
+- Story Mode's map is now the whole screen (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`). The big
+  "Bibirble" title and the "Story Mode" heading are gone from this screen (`BibirbleWindow::ShowOnly()`).
+- It moves like an online map: drag to slide it, zoom with the mouse wheel, a pinch, a double-click or the
+  + / - buttons, and slide it with the arrow pad (hold an arrow to keep going) or the arrow keys. The middle
+  button shows the whole map again.
+- The land around Israel shares one 🔍 pin until you zoom in; tapping it zooms in so each place has its own pin.
+- The Main Menu button, the star total, the colour hint and the off-map places (Eden, Uz) sit on the map.
+- Tapping a place opens its levels in a brown box over the bottom of the map. The level cards look the same
+  as before (white, with stars, Play / Retry / Continue and Hard Mode). The box scrolls when a place has many
+  levels, and closes with its X or a tap on the map. The "In progress" card is gone: the level's own card says
+  Continue, and the map opens on that place.
+- Version labels sort alphabetically, so an "alphaview" (alpha preview) would come after alpha and before a
+  beta; `tests/update_tests.cpp` checks this. This release keeps the "alpha" label: `v0.6.0-alpha`.
+
+## Version 0.6.0 alpha: share links, and seeds always pick World English Bible verses
+
+- The share text now ends with a link so friends can play too: `Play: https://bibirble.app` for the Daily,
+  or for a Random game a link that opens the same puzzle (`https://bibirble.app/?seed=42`, plus `&useful=1`
+  or `&christmas=1` when those were on), and `Download: https://mykzeman.itch.io/bibirble` for the desktop
+  game (`GameState::ShareLink()`, `GameState::kDownloadUrl`). The web version shares the same link
+  (Bibirble-web's `answer.js`) and opens it (`game.js`).
+- `tools/sort.py` now gives `"ref": null` to every verse the World English Bible game doesn't have (the
+  deuterocanon and other extra verses). Seeds skip those, so a seed is always picked from the World English
+  Bible's verses and then shown in the player's version. Before, a Douay-Rheims or KJV player could get a
+  different verse from the same seed (about 1 in 6 seeds); now only a version that doesn't have the verse
+  differs. The verse files were rebuilt; the World English Bible's is unchanged.
+- Part of v0.6.0 alpha, together with the full-screen Story map above.
+
+## Version 0.6.0 alpha: a note when your Bible doesn't have the puzzle's verse
+
+- Daily and Random games pick their verse from the World English Bible first, then find it in the player's
+  Bible (`BibirbleWindow::PickGameVerse`, run on `m_webData` and `m_data`). The World English Bible is loaded
+  the first time it's needed.
+- If the player's Bible doesn't have that verse, a note under the verse says so (`m_versionNotice`). A Random
+  game gives them another verse from their Bible and says to pick the World English Bible in Settings to play
+  the same verse as everyone else. A Daily is played in the World English Bible instead, so everyone's Daily is
+  the same verse (`GameData()` is the Bible the game is played in). The web version does the same
+  (Bibirble-web's `initGame()` in `data.js`).
+- Catholic Bibles: the CPDV's Esther is in the Greek order, so its Esther 1:1 was a different passage from the
+  World English Bible's. `tools/sort.py` now matches Esther, and Greek-layout Daniel, verse by verse on their
+  words (`text_refs()`), and the Catholic additions get `"ref": null`. The WEB Catholic and the Septuagints only
+  have Greek Esther and Daniel; they're now played as Esther and Daniel (`GREEK_BOOKS`), so their verses match
+  too. Out of 2000 seeds, the note now shows 9 times in the Douay-Rheims, 14 in the CPDV and 2 in the WEB
+  Catholic (short verses and verses split differently).
+

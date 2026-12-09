@@ -27,7 +27,7 @@ Every pull request must raise the game's version, so merging it publishes a new 
 update to (`src/Updater.cpp`).
 
 - In `CMakeLists.txt`, raise `project(Bibirble VERSION x.y.z)`: the patch for fixes (0.5.0 -> 0.5.1), the
-  minor for new features (0.5.1 -> 0.6.0). Keep `BIBIRBLE_VERSION_LABEL` ("alpha") unless the user says to
+  minor for new features (0.5.1 -> 0.6.0). Keep `BIBIRBLE_VERSION_LABEL` (now "alpha") unless the user says to
   change it.
 - Raise it once per pull request: if the branch already has a version that isn't released yet, leave it.
 - Check it: `python tools/version_tag.py` prints the new tag (like `v0.5.1-alpha`), and

@@ -294,13 +294,13 @@ std::string BibleData::getBookArea(const std::string& bookName) const {
     return "";
 }
 
-int BibleData::calculateSliceSteps(int listLength, int chunkSize) {
+int BibleData::calculateSliceSteps(int listLength, int chunkSize) const {
     int size = std::max(1, chunkSize);
     // Round up, like data.js: the last, shorter chunk is still a stage.
     return (listLength + size - 1) / size;
 }
 
-std::vector<std::pair<int, int>> BibleData::sliceIndices(int listLength, int chunkSize) {
+std::vector<std::pair<int, int>> BibleData::sliceIndices(int listLength, int chunkSize) const {
     int size = std::max(1, chunkSize);
     int steps = calculateSliceSteps(listLength, size);
     std::vector<std::pair<int, int>> chunks;
@@ -314,7 +314,7 @@ std::vector<std::pair<int, int>> BibleData::sliceIndices(int listLength, int chu
     return chunks;
 }
 
-std::string BibleData::getRevealedText(const Verse& verse, int stage) {
+std::string BibleData::getRevealedText(const Verse& verse, int stage) const {
     if (stage == -1) return verse.text;
 
     // Split text into words

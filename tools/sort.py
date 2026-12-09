@@ -14,7 +14,11 @@ Each verse is {testament, area, book, chapter, verse, text}, plus:
   "ref": [c, v]   the verse's place in the World English Bible's numbering when
                   this version numbers it differently (the Douay-Rheims, CPDV
                   and Septuagints number most Psalms one lower). "ref": null
-                  means the verse has no World English Bible match. Story Mode,
+                  means the verse has no World English Bible match, including any
+                  verse the World English Bible game doesn't have (the
+                  deuterocanon, extra verses). Seeds only pick verses with a
+                  match, so a seed or shared link always lands on a World
+                  English Bible verse, shown in the player's version. Story Mode,
                   Useful verses and Christmas verses look verses up by this
                   standard reference, so they find the same passage in every
                   version. Players still see and guess the version's own numbers.
@@ -188,8 +192,75 @@ def numbers_psalms_like_vulgate(psalms, web_psalms):
     return bool(mine) and overlap(mine, web23) > overlap(mine, web22)
 
 
-def build(version, web_books):
+def playable(chapter, verse, text):
+    """True if the verse can be a puzzle: short references and enough words."""
+    return (chapter <= MAX_REFERENCE_NUMBER and verse <= MAX_REFERENCE_NUMBER
+            and len(text.split(" ")) >= MIN_WORDS)
+
+
+def web_keys(web_books):
+    """The World English Bible game's verses, as (book, chapter, verse)."""
+    return {(book, c, v) for book, verses in web_books.items()
+            for (c, v), text in verses.items() if playable(c, v, text)}
+
+
+# Common words that say nothing about which verse a text is.
+STOP_WORDS = set("""a an and are as at be but by for from had has have he her him his i in into is it its
+me my not of on or our shall she so that the their them then there they this to unto was we were which who
+will with ye you your thou thee thy hath""".split())
+
+# Greek Esther and Daniel hold the Hebrew books plus the Catholic additions.
+# A version with only the Greek book (the WEB Catholic, the Septuagints)
+# plays it under the usual name, so its verses match the World English Bible's.
+GREEK_BOOKS = {"esthergreek": "esther", "danielgreek": "daniel"}
+
+
+def text_refs(book_verses, web_book):
+    """(chapter, verse) -> World English Bible (chapter, verse), or None, found by matching the
+    verses' words. For books whose verses are numbered or ordered differently: the CPDV's Esther
+    is in the Greek order, and Greek Esther and Daniel have the Catholic additions in the middle
+    (the additions match nothing, so they get None)."""
+    def key_words(text):
+        return words(text) - STOP_WORDS
+    web = {ref: key_words(t) for ref, t in web_book.items()}
+    refs = {ref: None for ref in book_verses}
+    used = set()
+    # A verse that roughly matches the World English Bible verse with its
+    # own number keeps it (old wording, like the Douay-Rheims', shares fewer
+    # words); only the rest are searched for.
+    for ref, text in book_verses.items():
+        mine, theirs = key_words(text), web.get(ref, set())
+        if mine and theirs and len(mine & theirs) / (len(mine) * len(theirs)) ** 0.5 >= 0.2:
+            refs[ref] = ref
+            used.add(ref)
+    pairs = []
+    for ref, text in book_verses.items():
+        mine = key_words(text)
+        if not mine or refs[ref] is not None:
+            continue
+        for web_ref, theirs in web.items():
+            if web_ref in used:
+                continue
+            if not theirs:
+                continue
+            shared = len(mine & theirs)
+            score = shared / (len(mine) * len(theirs)) ** 0.5
+            # Enough shared words, and close to the same nearby place in the book.
+            if shared >= 3 and score >= 0.3:
+                distance = abs(ref[0] - web_ref[0])
+                pairs.append((score - 0.01 * distance, ref, web_ref))
+    for _, ref, web_ref in sorted(pairs, reverse=True):
+        if refs[ref] is None and web_ref not in used:
+            refs[ref] = web_ref
+            used.add(web_ref)
+    return refs
+
+
+def build(version, web_books, web_verses):
     books = read_version(version)
+    for greek, hebrew in GREEK_BOOKS.items():
+        if greek in books and hebrew not in books:
+            books[hebrew] = books.pop(greek)
     entries = []
     for book, verses in books.items():
         testament = "Old Testament" if book in OLD_TESTAMENT else "New Testament"
@@ -197,20 +268,22 @@ def build(version, web_books):
         refs = {}
         if book == "psalms" and numbers_psalms_like_vulgate(verses, web_books["psalms"]):
             refs = psalm_refs(verses, web_books["psalms"])
-        elif book == "daniel" and (3, 91) in verses:  # the Song of the Three inside chapter 3
+        elif book == "daniel" and (3, 100) in verses:  # the Vulgate's Song of the Three inside chapter 3
             refs = daniel_refs(verses)
+        elif version != DEFAULT_VERSION and (book == "esther" or (book == "daniel" and (3, 31) in verses)):
+            refs = text_refs(verses, web_books[book])
         for (chapter, verse), text in verses.items():
-            if chapter > MAX_REFERENCE_NUMBER or verse > MAX_REFERENCE_NUMBER:
-                continue
-            if len(text.split(" ")) < MIN_WORDS:
+            if not playable(chapter, verse, text):
                 continue
             entry = {"testament": testament, "area": area, "book": book,
                      "chapter": chapter, "verse": verse, "text": text}
             # R18 verses are hidden in-game unless R18 mode is on.
             if is_mature_text(text):
                 entry["mature"] = True
-            if (chapter, verse) in refs and refs[(chapter, verse)] != (chapter, verse):
-                ref = refs[(chapter, verse)]
+            ref = refs.get((chapter, verse), (chapter, verse))
+            if ref and (book, *ref) not in web_verses:
+                ref = None  # not in the World English Bible game: never picked by a seed
+            if ref != (chapter, verse):
                 entry["ref"] = list(ref) if ref else None
             entries.append(entry)
     return sorted(entries, key=lambda x: (x["book"], x["chapter"], x["verse"]))
@@ -302,8 +375,9 @@ def write_version_lists():
 
 def main():
     web_books = read_version(DEFAULT_VERSION)
+    web_verses = web_keys(web_books)
     for v in VERSIONS:
-        text = to_json(build(v["id"], web_books))
+        text = to_json(build(v["id"], web_books, web_verses))
         write_gz(OUT / f"{v['id']}.json.gz", text)
         if WEB_SCRIPTS.is_dir():
             write_gz(WEB_SCRIPTS / "bibles" / f"{v['id']}.json.gz", text)

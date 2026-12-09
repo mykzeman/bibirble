@@ -68,7 +68,7 @@ public:
     // Books that have at least one of the given verses (e.g. a game's
     // candidate pool), in traditional order.
     std::vector<std::string> getBooks(const std::vector<int>& indices) const;
-    std::string getRevealedText(const Verse& verse, int stage);
+    std::string getRevealedText(const Verse& verse, int stage) const;
     std::string getBookArea(const std::string& bookName) const;
     // Who traditionally wrote a book ("Moses", "Paul", "Unknown"...): hard
     // mode's yellow book clue means the same author, like the web version.
@@ -86,10 +86,10 @@ private:
     std::vector<Verse> m_verses;
     std::map<std::string, int> m_stdIndex;  // "book chapter:verse" (World English Bible numbering) -> index
     const BibleVersion* m_version = &BibleVersions().front();
-    int calculateSliceSteps(int listLength, int chunkSize);
+    int calculateSliceSteps(int listLength, int chunkSize) const;
     // Contiguous [start, end) index ranges a list of the given length would be
     // chunked into. Working with index ranges (rather than re-finding words by
     // value) is what lets getRevealedText() reveal the correct occurrence of a
     // word that appears more than once in a verse.
-    std::vector<std::pair<int, int>> sliceIndices(int listLength, int chunkSize);
+    std::vector<std::pair<int, int>> sliceIndices(int listLength, int chunkSize) const;
 };
