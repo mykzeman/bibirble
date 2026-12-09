@@ -10,7 +10,7 @@ endif()
 # The version: bump it here (and BIBIRBLE_VERSION_LABEL) before tagging a
 # release. The release tag must match: v0.5.0-alpha (see release.yml).
 project(Bibirble VERSION 0.6.0)
-set(BIBIRBLE_VERSION_LABEL "alphaview")  # "alpha", "alphaview" (alpha preview), "beta", "rc1", or "" for a full release
+set(BIBIRBLE_VERSION_LABEL "alpha")  # "alpha", "alphaview" (alpha preview), "beta", "rc1", or "" for a full release
 
 set(BIBIRBLE_VERSION_NAME "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
 if(PROJECT_VERSION_PATCH GREATER 0)

@@ -226,7 +226,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
 - **Story Mode map**: the map of the Bible lands fills the whole screen. Drag it, zoom with the mouse wheel,
   a pinch or the + / - buttons, or slide it with the arrow pad. Tap a place and its levels open in a brown
   box over the bottom of the map. (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`)
-- **Updates**: the game is versioned (now v0.6 alphaview, an alpha preview, set in `CMakeLists.txt`). When it starts it checks this
+- **Updates**: the game is versioned (now v0.6 alpha, set in `CMakeLists.txt`). When it starts it checks this
   repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)

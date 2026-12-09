@@ -327,7 +327,7 @@ Settings has a Bible version picker: World English Bible (default), King James V
   order (`StoryMapScreen::Rebuild`), so the levels you can play aren't hidden under locked ones.
 - The version is now v0.5.2 alpha.
 
-## Version 0.6.0 alphaview: the Story map fills the screen
+## Version 0.6.0 alpha: the Story map fills the screen
 
 - Story Mode's map is now the whole screen (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`). The big
   "Bibirble" title and the "Story Mode" heading are gone from this screen (`BibirbleWindow::ShowOnly()`).
@@ -340,10 +340,10 @@ Settings has a Bible version picker: World English Bible (default), King James V
   as before (white, with stars, Play / Retry / Continue and Hard Mode). The box scrolls when a place has many
   levels, and closes with its X or a tap on the map. The "In progress" card is gone: the level's own card says
   Continue, and the map opens on that place.
-- The version label is now "alphaview" (alpha preview): `v0.6.0-alphaview`. Labels sort alphabetically, so it
-  comes after 0.6.0 alpha and before a beta; `tests/update_tests.cpp` checks this.
+- Version labels sort alphabetically, so an "alphaview" (alpha preview) would come after alpha and before a
+  beta; `tests/update_tests.cpp` checks this. This release keeps the "alpha" label: `v0.6.0-alpha`.
 
-## Version 0.6.0 alphaview: share links, and seeds always pick World English Bible verses
+## Version 0.6.0 alpha: share links, and seeds always pick World English Bible verses
 
 - The share text now ends with a link so friends can play too: `Play: https://bibirble.app` for the Daily,
   or for a Random game a link that opens the same puzzle (`https://bibirble.app/?seed=42`, plus `&useful=1`
@@ -355,9 +355,9 @@ Settings has a Bible version picker: World English Bible (default), King James V
   Bible's verses and then shown in the player's version. Before, a Douay-Rheims or KJV player could get a
   different verse from the same seed (about 1 in 6 seeds); now only a version that doesn't have the verse
   differs. The verse files were rebuilt; the World English Bible's is unchanged.
-- Part of v0.6.0 alphaview, together with the full-screen Story map above.
+- Part of v0.6.0 alpha, together with the full-screen Story map above.
 
-## Version 0.6.0 alphaview: a note when your Bible doesn't have the puzzle's verse
+## Version 0.6.0 alpha: a note when your Bible doesn't have the puzzle's verse
 
 - Daily and Random games pick their verse from the World English Bible first, then find it in the player's
   Bible (`BibirbleWindow::PickGameVerse`, run on `m_webData` and `m_data`). The World English Bible is loaded
