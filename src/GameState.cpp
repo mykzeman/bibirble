@@ -24,6 +24,7 @@ void GameState::Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool 
                       bool newChristmas) {
     mode = newMode;
     christmas = newChristmas;
+    usefulOnly = false;
     seed = newSeed;
     hardMode = newHardMode;
     bookHints = newBookHints;
@@ -110,8 +111,18 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
-    out << "\nCould you beat this score?";
+    out << "\nCould you beat this score?\n";
+    out << "Play: " << ShareLink() << "\n";
+    out << "Download: " << kDownloadUrl;
     return out.str();
+}
+
+std::string GameState::ShareLink() const {
+    if (mode != GameMode::Random) return kSiteUrl;
+    std::string link = std::string(kSiteUrl) + "/?seed=" + std::to_string(seed);
+    if (usefulOnly) link += "&useful=1";
+    if (christmas) link += "&christmas=1";
+    return link;
 }
 
 std::vector<std::string> GameState::FilterBooksByClues(const std::vector<std::string>& allBooks,

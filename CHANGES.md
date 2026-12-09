@@ -326,3 +326,17 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - A place's level list puts its unlocked levels first and the locked ones after, each group still in story
   order (`StoryMapScreen::Rebuild`), so the levels you can play aren't hidden under locked ones.
 - The version is now v0.5.2 alpha.
+
+## Version 0.6.0 alpha: share links, and seeds always pick World English Bible verses
+
+- The share text now ends with a link so friends can play too: `Play: https://bibirble.app` for the Daily,
+  or for a Random game a link that opens the same puzzle (`https://bibirble.app/?seed=42`, plus `&useful=1`
+  or `&christmas=1` when those were on), and `Download: https://mykzeman.itch.io/bibirble` for the desktop
+  game (`GameState::ShareLink()`, `GameState::kDownloadUrl`). The web version shares the same link
+  (Bibirble-web's `answer.js`) and opens it (`game.js`).
+- `tools/sort.py` now gives `"ref": null` to every verse the World English Bible game doesn't have (the
+  deuterocanon and other extra verses). Seeds skip those, so a seed is always picked from the World English
+  Bible's verses and then shown in the player's version. Before, a Douay-Rheims or KJV player could get a
+  different verse from the same seed (about 1 in 6 seeds); now only a version that doesn't have the verse
+  differs. The verse files were rebuilt; the World English Bible's is unchanged.
+- The version is now v0.6.0 alpha.

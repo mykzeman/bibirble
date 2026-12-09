@@ -174,7 +174,8 @@ executable wins, for testing new data. Each verse entry looks like:
 
 plus `"mature": true` for R18 verses, and `"ref": [chapter, verse]` when a version numbers a verse
 differently from the World English Bible (the Douay-Rheims, CPDV and Septuagints number most Psalms one lower);
-`"ref": null` means there's no match. Story Mode, Useful verses and Christmas verses find verses by
+`"ref": null` means there's no match, or the World English Bible game doesn't have that verse (the
+deuterocanon, extra verses), so seeds never pick it. Story Mode, Useful verses and Christmas verses find verses by
 that standard reference, so they pick the same passage in every version. Players still see and guess
 each version's own numbers.
 
@@ -201,7 +202,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   area. Book hints work in hard mode too.
 - **Daily mode**: a seeded puzzle that's the same for everyone on a given calendar day (it resets at your local midnight), and matches the web
   version's verse exactly (bit-for-bit port of its hash/seed algorithm).
-- **Random mode**: pick any seed (or generate one) for a shareable, replayable puzzle. A seed (and the Daily) gives the same verse in every Bible version that has it.
+- **Random mode**: pick any seed (or generate one) for a shareable, replayable puzzle. A seed (and the Daily) gives the same verse in every Bible version that has it: seeds only pick World English Bible verses, then show them in your version.
 - **Hard Mode**: guesses must respect previously confirmed book/author and revealed digits, and must
   reference a verse that actually exists in the dataset.
 - **Useful verses only**: a Settings toggle that limits Daily/Random games to a pool of 1200 verses
@@ -225,7 +226,9 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
 - **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
-  the clipboard (the same text as the web version).
+  the clipboard (the same text as the web version). It ends with a link to play on bibirble.app (a Random
+  game's link opens the same puzzle, like `https://bibirble.app/?seed=42`) and a link to download the desktop
+  game from itch.io (`GameState::ShareLink()`, `GameState::kDownloadUrl`).
 
 ## Notes and known issues
 

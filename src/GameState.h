@@ -32,6 +32,9 @@ public:
     bool bookHints = false;
     // A Christmas verse game (December). Share text gets a tree.
     bool christmas = false;
+    // A "Useful verses only" game. Goes into the share link so it opens the
+    // same puzzle. Set by BibirbleWindow after Reset().
+    bool usefulOnly = false;
     int currentStage = 0;
     bool gameOver = false;
     Verse targetVerse;
@@ -51,11 +54,22 @@ public:
 
     // Spoiler-free share text, the same as the web version's: a title line
     // ("Bibirble Daily 2026-11-21 WEB 4/7*"), the Wordle-style emoji grid
-    // (🟫/🟨/⬛) for the rows played, and a challenge. No answer.
+    // (🟫/🟨/⬛) for the rows played, a challenge, a link to play it on
+    // bibirble.app (ShareLink()) and a link to download the desktop game
+    // (kDownloadUrl). No answer.
     // Immune to the web's gray/grey emoji-key mismatch since there is only
     // ever one GuessColor.
     // versionName: the Bible version's short name ("KJV"), shown in the text.
     std::string BuildShareText(const std::string& versionName) const;
+
+    // bibirble.app, or for a Random game a link that opens the same puzzle
+    // there (https://bibirble.app/?seed=42&useful=1&christmas=1), the same as
+    // the web version's shareLink() in answer.js. The verse is picked by its
+    // World English Bible reference, so it is the same verse in every version.
+    std::string ShareLink() const;
+
+    static constexpr const char* kSiteUrl = "https://bibirble.app";
+    static constexpr const char* kDownloadUrl = "https://mykzeman.itch.io/bibirble";
 
     // Book hints: the books from allBooks that still fit the book clues in
     // history. Green keeps only that book, yellow keeps only its area, gray

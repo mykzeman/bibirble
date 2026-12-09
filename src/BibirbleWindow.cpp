@@ -625,6 +625,7 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     m_allBooks = m_data.getBooks(candidates);
     Verse verse = m_data.getVerseAtIndex(idx);
     m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, christmas);
+    m_state.usefulOnly = !christmas && m_settingsScreen->GetUsefulOnly();
 
     if (mode == GameMode::Random) {
         wxString seedStr = wxString::Format("%lld", (long long)seed);
