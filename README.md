@@ -204,7 +204,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   area. Book hints work in hard mode too.
 - **Daily mode**: a seeded puzzle that's the same for everyone on a given calendar day (it resets at your local midnight), and matches the web
   version's verse exactly (bit-for-bit port of its hash/seed algorithm).
-- **Random mode**: pick any seed (or generate one) for a shareable, replayable puzzle. A seed (and the Daily) gives the same verse in every Bible version that has it: seeds only pick World English Bible verses, then show them in your version.
+- **Random mode**: pick any seed (or generate one) for a shareable, replayable puzzle. A seed (and the Daily) gives the same verse in every Bible version that has it: seeds only pick World English Bible verses, then show them in your version. If your Bible doesn't have the puzzle's verse, a note under the verse says so: a Random game gives you another verse (pick the World English Bible to play the same one as everyone), and a Daily is played in the World English Bible so everyone's Daily is the same.
 - **Hard Mode**: guesses must respect previously confirmed book/author and revealed digits, and must
   reference a verse that actually exists in the dataset.
 - **Useful verses only**: a Settings toggle that limits Daily/Random games to a pool of 1200 verses

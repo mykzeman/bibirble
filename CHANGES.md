@@ -356,3 +356,21 @@ Settings has a Bible version picker: World English Bible (default), King James V
   different verse from the same seed (about 1 in 6 seeds); now only a version that doesn't have the verse
   differs. The verse files were rebuilt; the World English Bible's is unchanged.
 - Part of v0.6.0 alphaview, together with the full-screen Story map above.
+
+## Version 0.6.0 alphaview: a note when your Bible doesn't have the puzzle's verse
+
+- Daily and Random games pick their verse from the World English Bible first, then find it in the player's
+  Bible (`BibirbleWindow::PickGameVerse`, run on `m_webData` and `m_data`). The World English Bible is loaded
+  the first time it's needed.
+- If the player's Bible doesn't have that verse, a note under the verse says so (`m_versionNotice`). A Random
+  game gives them another verse from their Bible and says to pick the World English Bible in Settings to play
+  the same verse as everyone else. A Daily is played in the World English Bible instead, so everyone's Daily is
+  the same verse (`GameData()` is the Bible the game is played in). The web version does the same
+  (Bibirble-web's `initGame()` in `data.js`).
+- Catholic Bibles: the CPDV's Esther is in the Greek order, so its Esther 1:1 was a different passage from the
+  World English Bible's. `tools/sort.py` now matches Esther, and Greek-layout Daniel, verse by verse on their
+  words (`text_refs()`), and the Catholic additions get `"ref": null`. The WEB Catholic and the Septuagints only
+  have Greek Esther and Daniel; they're now played as Esther and Daniel (`GREEK_BOOKS`), so their verses match
+  too. Out of 2000 seeds, the note now shows 9 times in the Douay-Rheims, 14 in the CPDV and 2 in the WEB
+  Catholic (short verses and verses split differently).
+

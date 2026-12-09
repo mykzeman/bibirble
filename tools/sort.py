@@ -204,8 +204,63 @@ def web_keys(web_books):
             for (c, v), text in verses.items() if playable(c, v, text)}
 
 
+# Common words that say nothing about which verse a text is.
+STOP_WORDS = set("""a an and are as at be but by for from had has have he her him his i in into is it its
+me my not of on or our shall she so that the their them then there they this to unto was we were which who
+will with ye you your thou thee thy hath""".split())
+
+# Greek Esther and Daniel hold the Hebrew books plus the Catholic additions.
+# A version with only the Greek book (the WEB Catholic, the Septuagints)
+# plays it under the usual name, so its verses match the World English Bible's.
+GREEK_BOOKS = {"esthergreek": "esther", "danielgreek": "daniel"}
+
+
+def text_refs(book_verses, web_book):
+    """(chapter, verse) -> World English Bible (chapter, verse), or None, found by matching the
+    verses' words. For books whose verses are numbered or ordered differently: the CPDV's Esther
+    is in the Greek order, and Greek Esther and Daniel have the Catholic additions in the middle
+    (the additions match nothing, so they get None)."""
+    def key_words(text):
+        return words(text) - STOP_WORDS
+    web = {ref: key_words(t) for ref, t in web_book.items()}
+    refs = {ref: None for ref in book_verses}
+    used = set()
+    # A verse that roughly matches the World English Bible verse with its
+    # own number keeps it (old wording, like the Douay-Rheims', shares fewer
+    # words); only the rest are searched for.
+    for ref, text in book_verses.items():
+        mine, theirs = key_words(text), web.get(ref, set())
+        if mine and theirs and len(mine & theirs) / (len(mine) * len(theirs)) ** 0.5 >= 0.2:
+            refs[ref] = ref
+            used.add(ref)
+    pairs = []
+    for ref, text in book_verses.items():
+        mine = key_words(text)
+        if not mine or refs[ref] is not None:
+            continue
+        for web_ref, theirs in web.items():
+            if web_ref in used:
+                continue
+            if not theirs:
+                continue
+            shared = len(mine & theirs)
+            score = shared / (len(mine) * len(theirs)) ** 0.5
+            # Enough shared words, and close to the same nearby place in the book.
+            if shared >= 3 and score >= 0.3:
+                distance = abs(ref[0] - web_ref[0])
+                pairs.append((score - 0.01 * distance, ref, web_ref))
+    for _, ref, web_ref in sorted(pairs, reverse=True):
+        if refs[ref] is None and web_ref not in used:
+            refs[ref] = web_ref
+            used.add(web_ref)
+    return refs
+
+
 def build(version, web_books, web_verses):
     books = read_version(version)
+    for greek, hebrew in GREEK_BOOKS.items():
+        if greek in books and hebrew not in books:
+            books[hebrew] = books.pop(greek)
     entries = []
     for book, verses in books.items():
         testament = "Old Testament" if book in OLD_TESTAMENT else "New Testament"
@@ -213,8 +268,10 @@ def build(version, web_books, web_verses):
         refs = {}
         if book == "psalms" and numbers_psalms_like_vulgate(verses, web_books["psalms"]):
             refs = psalm_refs(verses, web_books["psalms"])
-        elif book == "daniel" and (3, 91) in verses:  # the Song of the Three inside chapter 3
+        elif book == "daniel" and (3, 100) in verses:  # the Vulgate's Song of the Three inside chapter 3
             refs = daniel_refs(verses)
+        elif version != DEFAULT_VERSION and (book == "esther" or (book == "daniel" and (3, 31) in verses)):
+            refs = text_refs(verses, web_books[book])
         for (chapter, verse), text in verses.items():
             if not playable(chapter, verse, text):
                 continue

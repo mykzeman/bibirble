@@ -100,6 +100,23 @@ private:
     void OnShare(wxCommandEvent& event);
 
     BibleData m_data;
+    // The World English Bible, loaded the first time a Daily/Random game is
+    // played in another version: verses are picked from it (so a seed gives
+    // the same verse everywhere), then found in the player's version.
+    BibleData m_webData;
+    // A Daily whose verse the player's version doesn't have is played in the
+    // World English Bible, so everyone's Daily is the same verse.
+    bool m_gameInWeb = false;
+    // The Bible the current game is played in: m_data, or m_webData (above).
+    const BibleData& GameData() const { return m_gameInWeb ? m_webData : m_data; }
+    // Daily/Random verse picking in one Bible: fills candidates (the pool)
+    // and christmas (false if the Bible has no Christmas verses), returns the
+    // verse's index or -1.
+    int PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, bool& christmas,
+                      std::vector<int>& candidates) const;
+    // "This verse isn't in your version" note under the verse (hidden when empty).
+    void SetVersionNotice(const wxString& text);
+    WrappingText* m_versionNotice = nullptr;
     GameState m_state;
     PersistenceManager m_persistence;
     // Checks GitHub for a new version (on start and from Settings) and installs it.
