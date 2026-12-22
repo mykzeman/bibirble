@@ -389,3 +389,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
   puzzle.
 - The two Septuagints had a ⌃ after every "you" that means more than one person (1847 verses each). It looked
   like a mistake, so it's gone too.
+
+
+## Version 0.6.2 alpha: corrected Linux memory figures
+
+- `docs/linux-system-requirements.html` said a game in a Bible other than the World English Bible adds about
+  12 MB of memory. Measured, it's about 47 MB, because the World English Bible is loaded as well.
+- Start time and Story Mode memory are now measured on this version instead of the v0.6.0 preview.
+- The game itself hasn't changed.
