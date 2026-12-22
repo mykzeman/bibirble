@@ -80,8 +80,12 @@ VERSE_TEXT_TYPES = ("paragraph text", "line text")
 
 
 def clean_text(text):
-    """One line of verse text, without the printed paragraph marks (¶) some versions keep."""
-    return " ".join(text.replace("¶", " ").split())
+    """One line of verse text, without the marks some versions keep: printed paragraph marks (¶)
+    and the Septuagints' ⌃ after a "you" that means more than one person. A ¶ in the middle starts
+    a printed note, like "Written to the Romans from Corinthus": it isn't part of the verse and
+    gives the book away, so it goes too."""
+    text = re.sub(r"(?<=\S)\s*¶.*", "", text)
+    return " ".join(text.replace("¶", " ").replace("⌃", "").split())
 
 
 def read_book(path):
