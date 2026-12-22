@@ -374,3 +374,13 @@ Settings has a Bible version picker: World English Bible (default), King James V
   too. Out of 2000 seeds, the note now shows 9 times in the Douay-Rheims, 14 in the CPDV and 2 in the WEB
   Catholic (short verses and verses split differently).
 
+
+## Version 0.6.1 alpha: no more paragraph marks in the King James Version
+
+- Some verses in the King James Version, the King James Version with Apocrypha and the Cambridge Paragraph
+  Bible showed a paragraph mark (¶) at the start or near the end. It's a mark from the printed Bibles, not part
+  of the verse, and it also counted as a word, so it could be the first "word" a puzzle showed.
+- `tools/sort.py` now takes the marks out of every version (`clean_text()`), and the three verse files were
+  rebuilt for both games. No other words changed.
+- Three King James verses (such as "And God spake unto Noah, saying,") are no longer puzzles: without the mark
+  they're under the 7 words a puzzle needs.
