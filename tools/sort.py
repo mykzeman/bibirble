@@ -79,6 +79,15 @@ MIN_WORDS = 7
 VERSE_TEXT_TYPES = ("paragraph text", "line text")
 
 
+def clean_text(text):
+    """One line of verse text, without the marks some versions keep: printed paragraph marks (¶)
+    and the Septuagints' ⌃ after a "you" that means more than one person. A ¶ in the middle starts
+    a printed note, like "Written to the Romans from Corinthus": it isn't part of the verse and
+    gives the book away, so it goes too."""
+    text = re.sub(r"(?<=\S)\s*¶.*", "", text)
+    return " ".join(text.replace("¶", " ").replace("⌃", "").split())
+
+
 def read_book(path):
     """{(chapter, verse): text} for one book file, in either format."""
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -91,13 +100,13 @@ def read_book(path):
             key = (element["chapterNumber"], element["verseNumber"])
             parts.setdefault(key, []).append(element["value"])
         for key, p in parts.items():
-            verses[key] = " ".join(" ".join(p).split())
+            verses[key] = clean_text(" ".join(p))
     else:  # chapter -> verse -> text (see split_bible.py)
         for chapter, vs in data.items():
             if not chapter.isdigit():
                 continue  # CPDV's prologues ("P") can't be typed in as a chapter number
             for verse, text in vs.items():
-                verses[(int(chapter), int(verse))] = " ".join(text.split())
+                verses[(int(chapter), int(verse))] = clean_text(text)
     return verses
 
 
