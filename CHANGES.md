@@ -384,3 +384,8 @@ Settings has a Bible version picker: World English Bible (default), King James V
   rebuilt for both games. No other words changed.
 - Three King James verses (such as "And God spake unto Noah, saying,") are no longer puzzles: without the mark
   they're under the 7 words a puzzle needs.
+- The Cambridge Paragraph Bible's letters ended with a printed note, like "Written to the Romans from
+  Corinthus", which gave the book away. Those 14 notes are gone. Its Hebrews 13:25 is now too short to be a
+  puzzle.
+- The two Septuagints had a ⌃ after every "you" that means more than one person (1847 verses each). It looked
+  like a mistake, so it's gone too.
