@@ -424,3 +424,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
   to open a different verse outside December.
 - Christmas and Lent now share one `Season` setting in place of the `christmas` one. The web version has the same
   season (Bibirble-web's `scripts/season.js` and `scripts/lent.js`), and `story_tests` checks the dates and verses.
+
+
+## Version 0.7.0 alpha: Lent is blood red
+
+- Lent's look is now deep blood red instead of purple, for the blood of the Lamb (1 Peter 1:19). It's darker than
+  the Christmas red, so the two seasons don't look alike (`src/Theme.h`; `.lent` in Bibirble-web's `styles.css`).
+- The crosses in the title, menu banner and Settings are plain ones that take the red, since the emoji cross has a
+  purple box. Share text keeps the emoji.

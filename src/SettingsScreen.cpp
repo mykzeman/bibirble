@@ -67,7 +67,7 @@ void SettingsScreen::SetupUi() {
         wxBoxSizer* seasonRow = new wxBoxSizer(wxHORIZONTAL);
         WrappingText* seasonLabel = new WrappingText(card, wxString::FromUTF8(
             Theme::SeasonNow() == Season::Lent
-            ? "\xE2\x9C\x9D\xEF\xB8\x8F Lent verses (Random games pick Lent verses too; "
+            ? "\xE2\x9C\x9D\xEF\xB8\x8E Lent verses (Random games pick Lent verses too; "
               "the Daily is always one until Easter)"
             : "\xF0\x9F\x8E\x84 Christmas verses (Random games pick Christmas verses too; "
               "December's Daily is always one)"));

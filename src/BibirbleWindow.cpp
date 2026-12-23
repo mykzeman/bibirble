@@ -119,7 +119,7 @@ void BibirbleWindow::SetupUi() {
 
     // Header
     // December: Christmas trees around a red title. Lent: crosses around a
-    // purple one (see ApplyTheme()).
+    // blood red one (see ApplyTheme()).
     m_title = new wxStaticText(m_centralPanel, wxID_ANY, "Bibirble");
     wxFont titleFont(24, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
     m_title->SetFont(titleFont);
@@ -475,7 +475,7 @@ void BibirbleWindow::ApplyTheme(bool story) {
     m_title->SetLabel(Theme::Christmas()
         ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
         : Theme::Lent()
-        ? wxString::FromUTF8("\xE2\x9C\x9D\xEF\xB8\x8F Bibirble \xE2\x9C\x9D\xEF\xB8\x8F")  // ✝️ Bibirble ✝️
+        ? wxString::FromUTF8("\xE2\x9C\x9D\xEF\xB8\x8E Bibirble \xE2\x9C\x9D\xEF\xB8\x8E")  // plain crosses, in the title colour
         : wxString("Bibirble"));
     m_title->SetForegroundColour(Theme::Christmas() || Theme::Lent() ? Theme::Accent() : wxNullColour);
     m_title->Refresh();

@@ -49,7 +49,7 @@ StartScreen::StartScreen(wxWindow* parent) : wxScrolledWindow(parent), m_timer(t
 namespace {
 // The menu banner in Lent. Matches lentBanner in Bibirble-web's game.js.
 std::string LentBanner(int position) {
-    const std::string cross = "\xE2\x9C\x9D\xEF\xB8\x8F ";  // ✝️
+    const std::string cross = "\xE2\x9C\x9D\xEF\xB8\x8E ";  // a plain cross, in the text colour
     const std::string leaf = "\xF0\x9F\x8C\xBF ";            // 🌿
     const int day = LentDay(position);
     const std::string dayText = "day " + std::to_string(day) + " of 40. ";
@@ -161,8 +161,8 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
-        "Lent: from Ash Wednesday to Easter the app turns purple and the "
-        "Dailies walk through 40 days of verses to the empty tomb.",
+        "Lent: from Ash Wednesday to Easter the app turns deep red, like "
+        "the blood of the Lamb, and the Dailies walk through 40 days of verses to the empty tomb.",
         "Score: every Daily and Random game now ends with a score out of 100. "
         "Brown squares count full, tan squares count half.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "

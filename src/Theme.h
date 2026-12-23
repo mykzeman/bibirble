@@ -7,7 +7,7 @@
 
 // App colours. All through December they switch to a Christmas look like the
 // web version: snowy ivory, with Christmas red buttons and keys. In Lent they
-// turn pale lavender and purple. The clue colours on the guess boxes never
+// turn deep blood red, for the blood of the Lamb. The clue colours on the guess boxes never
 // change.
 namespace Theme {
 
@@ -34,19 +34,19 @@ inline bool Lent() {
 }
 
 inline wxColour Background() {
-    if (Lent()) return wxColour(241, 236, 245);
+    if (Lent()) return wxColour(248, 238, 236);
     return Christmas() ? wxColour(247, 242, 228) : wxColour(234, 229, 159);
 }
 
 // Buttons, keys and the keyboard panel.
 inline wxColour Accent() {
-    if (Lent()) return wxColour(91, 42, 134);
+    if (Lent()) return wxColour(122, 12, 24);
     return Christmas() ? wxColour(179, 38, 44) : wxColour(200, 100, 50);
 }
 
 // Text on Accent().
 inline wxColour AccentText() {
-    if (Lent()) return wxColour(241, 236, 245);
+    if (Lent()) return wxColour(248, 238, 236);
     return Christmas() ? wxColour(247, 242, 228) : wxColour(235, 230, 157);
 }
 
