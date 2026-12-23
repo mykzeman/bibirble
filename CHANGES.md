@@ -400,3 +400,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
   keeps its stars instead.
 - The web version has the same score (Bibirble-web's `calcScore()` in `submit.js`), and `story_tests` checks
   the maths.
+
+
+## Version 0.7.0 alpha: the full verse when a game ends
+
+- When a game ended, the last few words of some verses still showed as "...". It happened when a verse's words
+  didn't split evenly into 7 parts, like Luke 2:1.
+- `BibirbleWindow::UpdateRevealText()` now asks for the whole verse (stage -1), like the web version.
+  `story_tests` checks it.

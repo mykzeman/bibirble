@@ -68,6 +68,8 @@ public:
     // Books that have at least one of the given verses (e.g. a game's
     // candidate pool), in traditional order.
     std::vector<std::string> getBooks(const std::vector<int>& indices) const;
+    // The verse with words hidden as "..." for a stage (0 to 6), or the whole
+    // verse for stage -1 (game over).
     std::string getRevealedText(const Verse& verse, int stage) const;
     std::string getBookArea(const std::string& bookName) const;
     // Who traditionally wrote a book ("Moses", "Paul", "Unknown"...): hard

@@ -438,6 +438,16 @@ void TestScore() {
     state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X})};
     CHECK(state.Score() == 3);  // 2.5 rounds up
 }
+
+// A finished game shows the whole verse, even when its words don't split
+// evenly into 7 parts.
+void TestFullVerse(const BibleData& bible) {
+    Verse verse;
+    verse.text = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen";
+    CHECK(bible.getRevealedText(verse, -1) == verse.text);
+    CHECK(bible.getRevealedText(verse, 0).rfind("one two ...", 0) == 0);
+    CHECK(bible.getRevealedText(verse, 6).find("...") != std::string::npos);  // still hidden on the last guess
+}
 }  // namespace
 
 int main() {
@@ -456,6 +466,7 @@ int main() {
     TestBibleVersions(dir);
     TestHardModeAndShare(bible);
     TestScore();
+    TestFullVerse(bible);
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
