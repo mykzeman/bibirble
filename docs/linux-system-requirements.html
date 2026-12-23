@@ -6,7 +6,7 @@
 <ul>
 <li>A 64-bit PC (x86-64). ARM computers such as the Raspberry Pi are not supported.</li>
 <li>A desktop with a screen (X11 or Wayland) at least 420 x 420 pixels.</li>
-<li>About 50 MB of disk space (100 MB while it installs an update) and 256 MB of free memory. In testing it used about 180 MB with the Story Mode map open.</li>
+<li>About 50 MB of disk space (100 MB while it installs an update) and 256 MB of free memory. In testing it used up to about 220 MB, in a game played in a Bible other than the World English Bible.</li>
 <li>An internet connection only to check for and download updates. The game itself plays offline.</li>
 </ul>
 
@@ -40,4 +40,10 @@
 
 <h2>What these requirements come from</h2>
 <p>Worked out from the build itself (Bibirble v0.7.0 alpha, version 6cbc7112, built on Ubuntu 24.04): the libraries it links to are wxWidgets 3.2 (core, base and net, which uses libcurl), zlib, libstdc++, libgcc and glibc; the newest symbol versions it uses are GLIBC_2.38 and GLIBCXX_3.4.32.</p>
-<p>Measured on that build: the program file is 48 MB (49,432,952 bytes). A Daily or Random game in a Bible other than the World English Bible also loads the World English Bible (the puzzle's verse is picked from it), which adds about 12 MB of memory. Started on a virtual screen and left on its first screen for 15 seconds, it used 165 MB (168,900 KB) of memory. Start time and Story Mode memory were measured on the alphaview preview of v0.6.0 (289c0347), which links the same libraries: started on a 4-core x86-64 machine with a virtual screen, it loaded in about 5 seconds, and with the full-screen Story Mode map open, moved and zoomed, it peaked at 175 MB (179,020 KB) of memory.</p>
+<p>Measured on that build, on a 4-core x86-64 machine with a virtual screen: the program file is 48 MB (49,432,952 bytes). It loaded in about 2 seconds (1.8 to 1.9 seconds over 4 starts). The most memory it used was:</p>
+<ul>
+<li>First screen: 163 MB (166,708 KB).</li>
+<li>A Daily or Random game in the World English Bible: 160 MB (164,344 KB).</li>
+<li>Story Mode with the full-screen map open, moved and zoomed: 168 MB (172,104 KB).</li>
+<li>A Daily or Random game in another Bible: 207 to 218 MB (212,456 to 223,156 KB, over 4 Bibles). It also loads the World English Bible (the puzzle's verse is picked from it), which adds about 47 MB.</li>
+</ul>
