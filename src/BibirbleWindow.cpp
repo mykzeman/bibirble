@@ -745,7 +745,7 @@ void BibirbleWindow::UpdateRevealText() {
     // constructor uses the C locale and turns such verses into "(null)".
     wxString text;
     if (m_state.gameOver && m_state.currentStage == -1) {
-        text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, 7)) +
+        text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, -1)) +
                wxString::Format("\n\n- %s %d:%d",
                                wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
                                m_state.targetVerse.chapter, m_state.targetVerse.verse);
