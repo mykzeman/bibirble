@@ -414,6 +414,30 @@ void TestHardModeAndShare(const BibleData& bible) {
     hard.usefulOnly = true;
     CHECK(hard.ShareLink() == "https://bibirble.app/?seed=42&useful=1");
 }
+
+// The score out of 100: (brown + tan / 2) / squares played.
+void TestScore() {
+    const GuessColor B = GuessColor::Green, T = GuessColor::Yellow, X = GuessColor::Gray;
+    auto row = [](GuessColor book, std::vector<GuessColor> digits) {
+        GuessRecord r;
+        r.bookColor = book;
+        r.digitColors = std::move(digits);
+        return r;
+    };
+    GameState state;
+    CHECK(state.Score() == 0);  // nothing played yet
+    state.history = {row(B, {B, B, B, B})};
+    CHECK(state.Score() == 100);  // first-try win
+    state.history = {row(X, {X, X, X, X})};
+    CHECK(state.Score() == 0);
+    state.history = {row(T, {T, T, T, T})};
+    CHECK(state.Score() == 50);
+    state.history = {row(T, {X, B, T, X}), row(B, {B, B, B, B})};
+    CHECK(state.Score() == 70);  // (6 + 1) / 10
+    CHECK(state.BuildShareText("WEB").find("\nScore: 70/100\n") != std::string::npos);
+    state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X})};
+    CHECK(state.Score() == 3);  // 2.5 rounds up
+}
 }  // namespace
 
 int main() {
@@ -431,6 +455,7 @@ int main() {
     TestStoryDone(bible);
     TestBibleVersions(dir);
     TestHardModeAndShare(bible);
+    TestScore();
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

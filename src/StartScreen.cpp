@@ -136,6 +136,8 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Score: every Daily and Random game now ends with a score out of 100. "
+        "Brown squares count full, tan squares count half.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "
         "it, zoom with the + and - buttons, the mouse wheel or a pinch, or "
         "slide it with the arrow pad. Tap a place and its levels open in a "

@@ -52,9 +52,15 @@ public:
     // its traditional author ("Moses", "Paul"), like the web version.
     std::string BookGroup(const std::string& book, const BibleData& data) const;
 
+    // The score out of 100: every brown (green) square counts 1 and every tan
+    // (yellow) one a half, divided by all the squares in the rows played.
+    // Rows never played don't count, so a first-try win is 100. Rounded to a
+    // whole number, the same as the web version's calcScore() in submit.js.
+    int Score() const;
+
     // Spoiler-free share text, the same as the web version's: a title line
     // ("Bibirble Daily 2026-11-21 WEB 4/7*"), the Wordle-style emoji grid
-    // (🟫/🟨/⬛) for the rows played, a challenge, a link to play it on
+    // (🟫/🟨/⬛) for the rows played, the score out of 100, a challenge, a link to play it on
     // bibirble.app (ShareLink()) and a link to download the desktop game
     // (kDownloadUrl). No answer.
     // Immune to the web's gray/grey emoji-key mismatch since there is only

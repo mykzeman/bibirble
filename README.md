@@ -226,11 +226,14 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
 - **Story Mode map**: the map of the Bible lands fills the whole screen. Drag it, zoom with the mouse wheel,
   a pinch or the + / - buttons, or slide it with the arrow pad. Tap a place and its levels open in a brown
   box over the bottom of the map. (`src/StoryWorldMap.h/cpp`, `src/StoryMapScreen.h/cpp`)
-- **Updates**: the game is versioned (now v0.6 alpha, set in `CMakeLists.txt`). When it starts it checks this
+- **Updates**: the game is versioned (now v0.7 alpha, set in `CMakeLists.txt`). When it starts it checks this
   repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
-- **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version and score, copied to
+- **Score**: every Daily and Random game ends with a score out of 100: the brown squares plus half the tan
+  squares, divided by all the squares you played. A first-try win is 100. It shows in the end message, under the
+  verse and in the share text. Story Mode has stars instead. (`GameState::Score()`)
+- **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version, guesses and score, copied to
   the clipboard (the same text as the web version). It ends with a link to play on bibirble.app (a Random
   game's link opens the same puzzle, like `https://bibirble.app/?seed=42`) and a link to download the desktop
   game from itch.io (`GameState::ShareLink()`, `GameState::kDownloadUrl`).

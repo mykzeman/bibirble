@@ -749,6 +749,10 @@ void BibirbleWindow::UpdateRevealText() {
                wxString::Format("\n\n- %s %d:%d",
                                wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
                                m_state.targetVerse.chapter, m_state.targetVerse.verse);
+        // Story Mode has stars instead of a score.
+        if (m_state.mode != GameMode::Story) {
+            text += wxString::Format("\nScore: %d/100", m_state.Score());
+        }
     } else {
         text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, m_state.currentStage));
     }
@@ -960,16 +964,19 @@ int BibirbleWindow::ProcessTurn() {
     // Story Mode shows its own messages (HandleStoryVerseEnd).
     const bool story = m_state.mode == GameMode::Story;
     if (correctCount == 5) {
-        if (!story) wxMessageBox("You got it correct!", "Winner", wxOK | wxICON_INFORMATION);
+        if (!story) {
+            wxMessageBox(wxString::Format("You got it correct! Your score: %d/100", m_state.Score()),
+                         "Winner", wxOK | wxICON_INFORMATION);
+        }
         return -1;
     } else if (story && m_state.currentStage + 1 >= (int)m_rows.size()) {
         return -1;
     } else if (m_state.currentStage + 1 >= (int)m_rows.size()) {
         wxString msg = wxString::Format(
             "You ran out of guesses. The correct answer was %s %d:%d. "
-            "Maybe you should read your Bible to reflect on what you got wrong!",
+            "Maybe you should read your Bible to reflect on what you got wrong!\n\nYour score: %d/100",
             wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
-            m_state.targetVerse.chapter, m_state.targetVerse.verse);
+            m_state.targetVerse.chapter, m_state.targetVerse.verse, m_state.Score());
         wxMessageBox(msg, "Game Over", wxOK | wxICON_INFORMATION);
         return -1;
     }

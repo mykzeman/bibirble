@@ -90,6 +90,22 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
     return "";
 }
 
+int GameState::Score() const {
+    int squares = 0;
+    int halves = 0;  // brown = 2 halves, tan = 1, so it stays in whole numbers
+    auto count = [&](GuessColor color) {
+        ++squares;
+        if (color == GuessColor::Green) halves += 2;
+        else if (color == GuessColor::Yellow) halves += 1;
+    };
+    for (const auto& record : history) {
+        count(record.bookColor);
+        for (GuessColor color : record.digitColors) count(color);
+    }
+    if (squares == 0) return 0;
+    return (100 * halves + squares) / (2 * squares);  // rounds half up
+}
+
 std::string GameState::BuildShareText(const std::string& versionName) const {
     std::vector<std::string> lines;
     for (const auto& record : history) {
@@ -111,7 +127,8 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
-    out << "\nCould you beat this score?\n";
+    out << "\nScore: " << Score() << "/100\n";
+    out << "Could you beat this score?\n";
     out << "Play: " << ShareLink() << "\n";
     out << "Download: " << kDownloadUrl;
     return out.str();

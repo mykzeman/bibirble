@@ -389,3 +389,14 @@ Settings has a Bible version picker: World English Bible (default), King James V
   puzzle.
 - The two Septuagints had a ⌃ after every "you" that means more than one person (1847 verses each). It looked
   like a mistake, so it's gone too.
+
+
+## Version 0.7.0 alpha: a score out of 100
+
+- Every Daily and Random game now ends with a score out of 100: the brown squares, plus half the tan squares,
+  divided by all the squares (`GameState::Score()`). It's rounded to a whole number.
+- Only the rows you played count, so a first-try win is 100 and a quick win isn't marked down for its empty rows.
+- The score shows in the end message, under the verse, and in the share text (`Score: 70/100`). Story Mode
+  keeps its stars instead.
+- The web version has the same score (Bibirble-web's `calcScore()` in `submit.js`), and `story_tests` checks
+  the maths.
