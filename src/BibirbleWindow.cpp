@@ -4,6 +4,7 @@
 #include "Theme.h"
 #include "SeededRandom.h"
 #include "ChristmasVerses.h"
+#include "LentVerses.h"
 #include "EmbeddedData.h"
 #include "WrappingText.h"
 #include <wx/display.h>
@@ -117,7 +118,8 @@ void BibirbleWindow::SetupUi() {
     m_mainLayout = new wxBoxSizer(wxVERTICAL);
 
     // Header
-    // December: Christmas trees around a red title (see ApplyTheme()).
+    // December: Christmas trees around a red title. Lent: crosses around a
+    // purple one (see ApplyTheme()).
     m_title = new wxStaticText(m_centralPanel, wxID_ANY, "Bibirble");
     wxFont titleFont(24, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
     m_title->SetFont(titleFont);
@@ -466,14 +468,16 @@ void BibirbleWindow::ApplyTheme(bool story) {
     const bool changing = Theme::StoryLook() != story;
     const wxColour oldBg = Theme::Background(), oldAccent = Theme::Accent(), oldText = Theme::AccentText();
     Theme::StoryLook() = story;
-    if (changing && Theme::ChristmasSeason()) {
+    if (changing && Theme::SeasonNow() != Season::None) {
         RecolourTree(m_centralPanel, oldBg, Theme::Background(), oldAccent, Theme::Accent(), oldText,
                      Theme::AccentText());
     }
     m_title->SetLabel(Theme::Christmas()
         ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
+        : Theme::Lent()
+        ? wxString::FromUTF8("\xE2\x9C\x9D\xEF\xB8\x8F Bibirble \xE2\x9C\x9D\xEF\xB8\x8F")  // ✝️ Bibirble ✝️
         : wxString("Bibirble"));
-    m_title->SetForegroundColour(Theme::Christmas() ? Theme::Accent() : wxNullColour);
+    m_title->SetForegroundColour(Theme::Christmas() || Theme::Lent() ? Theme::Accent() : wxNullColour);
     m_title->Refresh();
 }
 
@@ -603,18 +607,17 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     // Matches initGame() in Bibirble-web's data.js.
     m_gameInWeb = false;
     wxString notice;
-    bool christmas = false;
+    Season season = Season::None;
     std::vector<int> candidates;
     int idx = -1;
     if (m_data.version().id != std::string("web")) {
         if (!m_webData.isLoaded()) m_webData.loadVersion(BibleVersions().front());
     }
     if (m_data.version().id != std::string("web") && m_webData.isLoaded()) {
-        bool webChristmas = false;
+        Season webSeason = Season::None;
         std::vector<int> webCandidates;
-        const int webIdx = PickGameVerse(m_webData, mode, seed, webChristmas, webCandidates);
-        christmas = false;
-        idx = PickGameVerse(m_data, mode, seed, christmas, candidates);
+        const int webIdx = PickGameVerse(m_webData, mode, seed, webSeason, webCandidates);
+        idx = PickGameVerse(m_data, mode, seed, season, candidates);
         if (webIdx != -1) {
             const Verse webVerse = m_webData.getVerseAtIndex(webIdx);
             const int local = m_data.findStdRef(webVerse.book, webVerse.stdChapter, webVerse.stdVerse);
@@ -623,7 +626,7 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
                 idx = local;
             } else if (mode == GameMode::Daily) {
                 m_gameInWeb = true;
-                christmas = webChristmas;
+                season = webSeason;
                 candidates = webCandidates;
                 idx = webIdx;
                 notice = "Today's verse isn't in the " + versionName +
@@ -635,14 +638,14 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
             }
         }
     } else {
-        idx = PickGameVerse(m_data, mode, seed, christmas, candidates);
+        idx = PickGameVerse(m_data, mode, seed, season, candidates);
     }
     const BibleData& data = GameData();
     // Only offer books that can be the answer in this game's verse pool.
     m_allBooks = data.getBooks(candidates);
     Verse verse = data.getVerseAtIndex(idx);
-    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, christmas);
-    m_state.usefulOnly = !christmas && m_settingsScreen->GetUsefulOnly();
+    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, season);
+    m_state.usefulOnly = season == Season::None && m_settingsScreen->GetUsefulOnly();
 
     if (mode == GameMode::Random) {
         wxString seedStr = wxString::Format("%lld", (long long)seed);
@@ -660,27 +663,38 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     ShowColourGuideOnce();
 }
 
-int BibirbleWindow::PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, bool& christmas,
+int BibirbleWindow::PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, Season& season,
                                   std::vector<int>& candidates) const {
-    // December: the Daily is always a Christmas verse; Random games are too
-    // while the Christmas verses setting is on. Matches the web version.
-    christmas = IsChristmasSeason() &&
-        (mode == GameMode::Daily || m_settingsScreen->GetChristmasVerses());
+    // December and Lent: the Daily is always one of the season's verses;
+    // Random games are too while its verses setting is on. Matches the web
+    // version.
+    season = mode == GameMode::Daily || m_settingsScreen->GetSeasonVerses() ? CurrentSeason() : Season::None;
     candidates.clear();
-    if (christmas) {
-        for (int i : data.getChristmasVerseIndices()) {
+    if (season != Season::None) {
+        for (int i : data.getSeasonVerseIndices(season)) {
             if (!data.getVerseAtIndex(i).mature || m_settingsScreen->GetR18Mode()) {
                 candidates.push_back(i);
             }
         }
-        christmas = !candidates.empty();
+        if (candidates.empty()) season = Season::None;
     }
-    if (!christmas) {
+    if (season == Season::None) {
         candidates = data.getCandidateIndices(
             m_settingsScreen->GetUsefulOnly(), m_settingsScreen->GetR18Mode());
     }
     if (candidates.empty()) return -1;
-    if (christmas && mode == GameMode::Daily) {
+    if (season == Season::Lent && mode == GameMode::Daily) {
+        // Lent: today's verse on the walk from Ash Wednesday to Easter.
+        int year, month, day;
+        GetTodayLocalDate(year, month, day);
+        const int position = LentPosition(year, month, day);
+        if (position != -1) {
+            const UsefulVerseRef& ref = kLentVerses[position];
+            const int today = data.findStdRef(ref.book, ref.chapter, ref.verse);
+            if (std::find(candidates.begin(), candidates.end(), today) != candidates.end()) return today;
+        }
+    }
+    if (season == Season::Christmas && mode == GameMode::Daily) {
         int special = -1;
         for (int k = 0; k < (int)candidates.size(); ++k) {
             const Verse v = data.getVerseAtIndex(candidates[k]);

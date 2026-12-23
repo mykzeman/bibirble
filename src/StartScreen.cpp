@@ -46,22 +46,47 @@ StartScreen::StartScreen(wxWindow* parent) : wxScrolledWindow(parent), m_timer(t
     }
 }
 
+namespace {
+// The menu banner in Lent. Matches lentBanner in Bibirble-web's game.js.
+std::string LentBanner(int position) {
+    const std::string cross = "\xE2\x9C\x9D\xEF\xB8\x8F ";  // ✝️
+    const std::string leaf = "\xF0\x9F\x8C\xBF ";            // 🌿
+    const int day = LentDay(position);
+    const std::string dayText = "day " + std::to_string(day) + " of 40. ";
+    switch (position) {
+        case 0: return cross + "Ash Wednesday, " + dayText + "Lent begins! Every Daily follows the road to Easter.";
+        case 39: return leaf + "Palm Sunday. Hosanna! The King rides into Jerusalem.";
+        case 43: return cross + "Maundy Thursday, " + dayText + "The night of the Last Supper.";
+        case 44: return cross + "Good Friday, " + dayText + "Jesus gave his life for us.";
+        case 45: return cross + "Holy Saturday, " + dayText + "The tomb is sealed. Sunday is coming!";
+        case 46: return "\xF0\x9F\x8C\x85 He is risen! Happy Easter! Today's Daily is extra special.";  // 🌅
+        default: break;
+    }
+    if (day == 0) {
+        return leaf + "A Sunday in Lent. Sundays aren't part of the 40 days, so today's Daily is a verse of hope.";
+    }
+    return cross + "Lent, " + dayText + "Every Daily follows the road to Easter.";
+}
+}  // namespace
+
 void StartScreen::SetupUi() {
     wxColour bgColor = Theme::Background();
     SetBackgroundColour(bgColor);
 
     wxBoxSizer* layout = new wxBoxSizer(wxVERTICAL);
 
-    // December: a Merry Christmas banner, like the web version.
-    if (Theme::Christmas()) {
+    // December and Lent: a banner for the season, like the web version.
+    if (Theme::Christmas() || Theme::Lent()) {
         int year, month, day;
         GetTodayLocalDate(year, month, day);
         wxPanel* banner = new wxPanel(this);
         banner->SetBackgroundColour(*wxWHITE);
         wxBoxSizer* bannerLayout = new wxBoxSizer(wxVERTICAL);
-        WrappingText* bannerText = new WrappingText(banner, wxString::FromUTF8(day == 25
-            ? "\xF0\x9F\x8E\x81 Merry Christmas! Jesus is born! Today's Daily is extra special."
-            : "\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this month is a Christmas verse."),
+        WrappingText* bannerText = new WrappingText(banner, wxString::FromUTF8(
+            Theme::Lent() ? LentBanner(LentPosition(year, month, day))
+            : day == 25
+            ? std::string("\xF0\x9F\x8E\x81 Merry Christmas! Jesus is born! Today's Daily is extra special.")
+            : std::string("\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this month is a Christmas verse.")),
             wxALIGN_CENTER_HORIZONTAL);
         bannerLayout->Add(bannerText, 0, wxALL | wxEXPAND, 10);
         banner->SetSizer(bannerLayout);
@@ -136,6 +161,8 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Lent: from Ash Wednesday to Easter the app turns purple and the "
+        "Dailies walk through 40 days of verses to the empty tomb.",
         "Score: every Daily and Random game now ends with a score out of 100. "
         "Brown squares count full, tan squares count half.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "

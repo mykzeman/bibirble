@@ -21,9 +21,9 @@ const char* EmojiFor(GuessColor color) {
 }  // namespace
 
 void GameState::Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool newBookHints, const Verse& verse,
-                      bool newChristmas) {
+                      Season newSeason) {
     mode = newMode;
-    christmas = newChristmas;
+    season = newSeason;
     usefulOnly = false;
     seed = newSeed;
     hardMode = newHardMode;
@@ -123,7 +123,8 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     else if (mode == GameMode::Random) out << "Random (seed " << seed << ")";
     else out << "Story";
     if (!versionName.empty()) out << " " << versionName;
-    if (christmas) out << " \xF0\x9F\x8E\x84";  // 🎄
+    if (season == Season::Christmas) out << " \xF0\x9F\x8E\x84";  // 🎄
+    if (season == Season::Lent) out << " \xE2\x9C\x9D\xEF\xB8\x8F";  // ✝️
     out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
@@ -138,7 +139,8 @@ std::string GameState::ShareLink() const {
     if (mode != GameMode::Random) return kSiteUrl;
     std::string link = std::string(kSiteUrl) + "/?seed=" + std::to_string(seed);
     if (usefulOnly) link += "&useful=1";
-    if (christmas) link += "&christmas=1";
+    if (season == Season::Christmas) link += "&christmas=1";
+    if (season == Season::Lent) link += "&lent=1";
     return link;
 }
 

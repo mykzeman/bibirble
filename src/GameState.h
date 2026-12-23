@@ -6,6 +6,7 @@
 
 #include "BibleData.h"
 #include "GuessColor.h"
+#include "SeededRandom.h"
 
 enum class GameMode { Daily, Random, Story };
 
@@ -22,7 +23,7 @@ struct GuessRecord {
 class GameState {
 public:
     void Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool newBookHints, const Verse& verse,
-               bool newChristmas = false);
+               Season newSeason = Season::None);
 
     GameMode mode = GameMode::Daily;
     int64_t seed = 0;
@@ -30,8 +31,8 @@ public:
     // Accessibility assist: narrow later rows' book lists using book clues.
     // Works in hard mode too (then it follows authors), like the web version.
     bool bookHints = false;
-    // A Christmas verse game (December). Share text gets a tree.
-    bool christmas = false;
+    // A Christmas or Lent verse game. Share text gets a tree or a cross.
+    Season season = Season::None;
     // A "Useful verses only" game. Goes into the share link so it opens the
     // same puzzle. Set by BibirbleWindow after Reset().
     bool usefulOnly = false;
@@ -69,7 +70,7 @@ public:
     std::string BuildShareText(const std::string& versionName) const;
 
     // bibirble.app, or for a Random game a link that opens the same puzzle
-    // there (https://bibirble.app/?seed=42&useful=1&christmas=1), the same as
+    // there (https://bibirble.app/?seed=42&useful=1, or &christmas=1 or &lent=1), the same as
     // the web version's shareLink() in answer.js. The verse is picked by its
     // World English Bible reference, so it is the same verse in every version.
     std::string ShareLink() const;

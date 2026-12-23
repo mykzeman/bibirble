@@ -77,10 +77,42 @@ std::string GetTodayLocalDateString() {
     return std::string(buf);
 }
 
-bool IsChristmasSeason() {
+Season CurrentSeason() {
     int year, month, day;
     GetTodayLocalDate(year, month, day);
-    return month == 12;
+    if (month == 12) return Season::Christmas;
+    return LentPosition(year, month, day) != -1 ? Season::Lent : Season::None;
+}
+
+// The "anonymous Gregorian" method.
+void EasterSunday(int year, int& month, int& day) {
+    const int a = year % 19, b = year / 100, c = year % 100;
+    const int d = b / 4, e = b % 4, f = (b + 8) / 25;
+    const int g = (b - f + 1) / 3;
+    const int h = (19 * a + b - d - g + 15) % 30;
+    const int i = c / 4, k = c % 4;
+    const int l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const int m = (a + 11 * h + 22 * l) / 451;
+    const int n = h + l - 7 * m + 114;
+    month = n / 31;
+    day = n % 31 + 1;
+}
+
+int LentPosition(int year, int month, int day) {
+    auto dayOfYear = [year](int m, int d) {
+        static const int before[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+        const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        return before[m - 1] + d + (leap && m > 2 ? 1 : 0);
+    };
+    int easterMonth, easterDay;
+    EasterSunday(year, easterMonth, easterDay);
+    const int position = 46 + dayOfYear(month, day) - dayOfYear(easterMonth, easterDay);
+    return position >= 0 && position <= 46 ? position : -1;
+}
+
+int LentDay(int position) {
+    if (position < 0 || position % 7 == 4) return 0;  // 4 is the first Sunday
+    return position + 1 - (position + 3) / 7;
 }
 
 int PickChristmasDailyPosition(int poolLength, int specialPosition, int year, int day) {

@@ -408,3 +408,19 @@ Settings has a Bible version picker: World English Bible (default), King James V
   didn't split evenly into 7 parts, like Luke 2:1.
 - `BibirbleWindow::UpdateRevealText()` now asks for the whole verse (stage -1), like the web version.
   `story_tests` checks it.
+
+
+## Version 0.7.0 alpha: the 40 days of Lent
+
+- From Ash Wednesday to Easter Sunday the Dailies tell one story in order (`src/LentVerses.h`): ashes, the
+  wilderness, turning back to God, prayer and fasting, taking up the cross, the suffering servant, Holy Week and
+  the empty tomb. Lent's 40 days leave out Sundays, so each Sunday gets a verse of hope.
+- Easter moves every year, so the game works it out (`EasterSunday()` and `LentPosition()` in
+  `src/SeededRandom.cpp`), by the Western church calendar. The next Lent starts on February 10, 2027.
+- The app turns lavender and purple (`src/Theme.h`), the menu says which day of the 40 it is, and Settings gets a
+  Lent verses switch for Random games. Story Mode keeps its usual look.
+- Share text gets a cross, and a Random game's link ends with `&lent=1`.
+- A shared Christmas or Lent link opens the same verse at any time of year on bibirble.app. Christmas links used
+  to open a different verse outside December.
+- Christmas and Lent now share one `Season` setting in place of the `christmas` one. The web version has the same
+  season (Bibirble-web's `scripts/season.js` and `scripts/lent.js`), and `story_tests` checks the dates and verses.

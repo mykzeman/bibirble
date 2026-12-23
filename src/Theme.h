@@ -6,15 +6,16 @@
 #include "SeededRandom.h"
 
 // App colours. All through December they switch to a Christmas look like the
-// web version: snowy ivory, with Christmas red buttons and keys. The clue
-// colours on the guess boxes never change.
+// web version: snowy ivory, with Christmas red buttons and keys. In Lent they
+// turn pale lavender and purple. The clue colours on the guess boxes never
+// change.
 namespace Theme {
 
-// December on the player's own calendar (the same local day the Daily uses),
-// checked once when the app starts.
-inline bool ChristmasSeason() {
-    static const bool on = IsChristmasSeason();
-    return on;
+// The season on the player's own calendar (the same local day the Daily
+// uses), checked once when the app starts.
+inline Season SeasonNow() {
+    static const Season season = CurrentSeason();
+    return season;
 }
 
 // Story Mode keeps the usual look all year. BibirbleWindow::ApplyTheme()
@@ -24,22 +25,28 @@ inline bool& StoryLook() {
     return on;
 }
 
-// Whether the Christmas look is showing right now.
+// Whether the Christmas or Lent look is showing right now.
 inline bool Christmas() {
-    return ChristmasSeason() && !StoryLook();
+    return SeasonNow() == Season::Christmas && !StoryLook();
+}
+inline bool Lent() {
+    return SeasonNow() == Season::Lent && !StoryLook();
 }
 
 inline wxColour Background() {
+    if (Lent()) return wxColour(241, 236, 245);
     return Christmas() ? wxColour(247, 242, 228) : wxColour(234, 229, 159);
 }
 
 // Buttons, keys and the keyboard panel.
 inline wxColour Accent() {
+    if (Lent()) return wxColour(91, 42, 134);
     return Christmas() ? wxColour(179, 38, 44) : wxColour(200, 100, 50);
 }
 
 // Text on Accent().
 inline wxColour AccentText() {
+    if (Lent()) return wxColour(241, 236, 245);
     return Christmas() ? wxColour(247, 242, 228) : wxColour(235, 230, 157);
 }
 

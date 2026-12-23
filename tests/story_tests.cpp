@@ -3,6 +3,7 @@
 // checked too; the Bible versions come from bibles/ (or the embedded copies).
 #include "BibleData.h"
 #include "GameState.h"
+#include "LentVerses.h"
 #include "StoryMap.h"
 #include "StoryProgress.h"
 #include "WordPuzzle.h"
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <set>
 #include <sstream>
 #include <random>
@@ -334,14 +336,15 @@ void TestBibleVersions(const std::string& dir) {
         for (const auto& e : storyMap.Errors()) std::printf("  %s map error: %s\n", version.id, e.c_str());
         CHECK(ok);
         // Whole Bibles (not the Septuagints, Tanakhs or partial ones) have
-        // nearly every Useful and Christmas verse.
+        // nearly every Useful, Christmas and Lent verse.
         const auto books = bible.getAllBooks();
         const bool whole = std::find(books.begin(), books.end(), "genesis") != books.end() &&
                            std::find(books.begin(), books.end(), "revelation") != books.end() &&
                            books.size() >= 66;
         if (whole) {
             CHECK(bible.getUsefulVerseIndices().size() > 1000);
-            CHECK(bible.getChristmasVerseIndices().size() > 60);
+            CHECK(bible.getSeasonVerseIndices(Season::Christmas).size() > 60);
+            CHECK(bible.getSeasonVerseIndices(Season::Lent).size() >= 43);
         }
         // A Story attempt saved in one version carries on in another.
         StoryProgress loaded;
@@ -448,6 +451,37 @@ void TestFullVerse(const BibleData& bible) {
     CHECK(bible.getRevealedText(verse, 0).rfind("one two ...", 0) == 0);
     CHECK(bible.getRevealedText(verse, 6).find("...") != std::string::npos);  // still hidden on the last guess
 }
+
+// Lent: Easter's date, the 40 days (Sundays aren't counted), and a verse in
+// the World English Bible for each day.
+void TestLent(const BibleData& bible) {
+    const int easters[][3] = {{2008, 3, 23}, {2024, 3, 31}, {2025, 4, 20}, {2027, 3, 28}, {2028, 4, 16}, {2038, 4, 25}};
+    for (const auto& e : easters) {
+        int month, day;
+        EasterSunday(e[0], month, day);
+        CHECK(month == e[1] && day == e[2]);
+        CHECK(LentPosition(e[0], month, day) == 46);
+    }
+    CHECK(LentPosition(2027, 2, 9) == -1 && LentPosition(2027, 2, 10) == 0);  // Ash Wednesday
+    CHECK(LentPosition(2024, 2, 14) == 0 && LentPosition(2024, 3, 1) == 16);  // across a leap day
+    CHECK(LentPosition(2027, 3, 26) == 44 && LentPosition(2027, 3, 29) == -1);
+
+    CHECK(LentDay(-1) == 0 && LentDay(4) == 0 && LentDay(39) == 0 && LentDay(46) == 0);
+    int expected = 0;
+    for (int p = 0; p < 46; ++p) {
+        if (p % 7 != 4) CHECK(LentDay(p) == ++expected);
+    }
+    CHECK(expected == 40);
+
+    CHECK(std::size(kLentVerses) == 47);
+    const std::vector<int> verses = bible.getSeasonVerseIndices(Season::Lent);
+    CHECK(verses.size() == 47 && std::set<int>(verses.begin(), verses.end()).size() == 47);
+    for (int i : verses) CHECK(!bible.getVerseAtIndex(i).mature);
+
+    GameState game;
+    game.Reset(GameMode::Random, 42, false, false, bible.getVerseAtIndex(verses[0]), Season::Lent);
+    CHECK(game.ShareLink() == "https://bibirble.app/?seed=42&lent=1");
+}
 }  // namespace
 
 int main() {
@@ -467,6 +501,7 @@ int main() {
     TestHardModeAndShare(bible);
     TestScore();
     TestFullVerse(bible);
+    TestLent(bible);
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "BibleVersions.h"
+#include "SeededRandom.h"
 
 using json = nlohmann::json;
 
@@ -22,7 +23,7 @@ struct Verse {
     // Where this verse sits in the World English Bible's numbering (the
     // "ref" field tools/sort.py writes when a version numbers it differently,
     // like the Douay-Rheims' Psalm 22 = Psalm 23). Story Mode, Useful verses
-    // and Christmas verses find verses by it, so they pick the same passage
+    // Christmas and Lent verses find verses by it, so they pick the same passage
     // in every version. hasStdRef is false for verses with no World English
     // Bible match (Daniel 3:24-90 in the Douay-Rheims).
     int stdChapter = 0;
@@ -52,10 +53,10 @@ public:
     // Dataset indices of the curated "Useful verses only" pool (see
     // UsefulVerses.h), in dataset order so a seed maps to the same verse.
     std::vector<int> getUsefulVerseIndices() const;
-    // Dataset indices of the Christmas verses (see ChristmasVerses.h), in
-    // that list's order (not dataset order) so the December Daily matches
-    // the web version.
-    std::vector<int> getChristmasVerseIndices() const;
+    // Dataset indices of a season's verses (see ChristmasVerses.h and
+    // LentVerses.h), in that list's order (not dataset order) so the December
+    // Daily matches the web version. Empty for Season::None.
+    std::vector<int> getSeasonVerseIndices(Season season) const;
     // Verses a new game can pick from: the Useful pool (or every verse),
     // minus mature (R18) verses unless allowMature is set.
     std::vector<int> getCandidateIndices(bool usefulOnly, bool allowMature) const;

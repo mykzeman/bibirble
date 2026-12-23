@@ -66,6 +66,7 @@ set(SOURCES
     src/SeededRandom.h
     src/UsefulVerses.h
     src/ChristmasVerses.h
+    src/LentVerses.h
     src/Theme.h
     src/AgeCheck.h
     src/AppVersion.cpp
