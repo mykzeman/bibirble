@@ -45,8 +45,24 @@ std::string GetTodayLocalDateString();
 // The same local day as GetTodayLocalDateString, as numbers (month 1-12).
 void GetTodayLocalDate(int& year, int& month, int& day);
 
-// JS: isChristmasSeason() -- December, on the same local day the Daily uses.
-bool IsChristmasSeason();
+// The time of year, on the same local day the Daily uses. Matches
+// Bibirble-web's scripts/season.js.
+enum class Season { None, Christmas, Lent };
+
+// JS: current() -- all December is Christmas; Ash Wednesday to Easter Sunday
+// is Lent.
+Season CurrentSeason();
+
+// JS: easterSunday(year) -- Easter Sunday (Western churches).
+void EasterSunday(int year, int& month, int& day);
+
+// JS: lentPosition(date) -- days since Ash Wednesday: 0 on Ash Wednesday, 46 on
+// Easter Sunday, -1 outside Lent. It's also the Daily's place in kLentVerses.
+int LentPosition(int year, int month, int day);
+
+// JS: lentDay(position) -- which of the 40 days it is, or 0 on Sundays, which
+// aren't counted.
+int LentDay(int position);
 
 // JS: pickChristmasDailyPosition(poolLength, specialPosition, year, day) --
 // the December Daily's position in the Christmas verse pool. Every day gets

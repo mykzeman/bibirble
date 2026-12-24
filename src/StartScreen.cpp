@@ -46,26 +46,72 @@ StartScreen::StartScreen(wxWindow* parent) : wxScrolledWindow(parent), m_timer(t
     }
 }
 
+namespace {
+// The menu banner in Lent. Matches lentBanner in Bibirble-web's game.js.
+std::string LentBanner(int position) {
+    const std::string cross = "\xE2\x9C\x9D\xEF\xB8\x8E ";  // a plain cross, in the text colour
+    const std::string leaf = "\xF0\x9F\x8C\xBF ";            // 🌿
+    const int day = LentDay(position);
+    const std::string dayText = "day " + std::to_string(day) + " of 40. ";
+    switch (position) {
+        case 0: return cross + "Ash Wednesday, " + dayText + "Lent begins! Every Daily follows the road to Easter.";
+        case 39: return leaf + "Palm Sunday. Hosanna! The King rides into Jerusalem.";
+        case 43: return cross + "Maundy Thursday, " + dayText + "The night of the Last Supper.";
+        case 44: return cross + "Good Friday, " + dayText + "Jesus gave his life for us.";
+        case 45: return cross + "Holy Saturday, " + dayText + "The tomb is sealed. Sunday is coming!";
+        case 46: return "\xF0\x9F\x8C\x85 He is risen! Happy Easter! Today's Daily is extra special.";  // 🌅
+        default: break;
+    }
+    if (day == 0) {
+        return leaf + "A Sunday in Lent. Sundays aren't part of the 40 days, so today's Daily is a verse of hope.";
+    }
+    return cross + "Lent, " + dayText + "Every Daily follows the road to Easter.";
+}
+}  // namespace
+
 void StartScreen::SetupUi() {
     wxColour bgColor = Theme::Background();
     SetBackgroundColour(bgColor);
 
     wxBoxSizer* layout = new wxBoxSizer(wxVERTICAL);
 
-    // December: a Merry Christmas banner, like the web version.
-    if (Theme::Christmas()) {
+    // December and Lent: a banner for the season, like the web version.
+    if (Theme::SeasonNow() != Season::None) {
         int year, month, day;
         GetTodayLocalDate(year, month, day);
         wxPanel* banner = new wxPanel(this);
         banner->SetBackgroundColour(*wxWHITE);
         wxBoxSizer* bannerLayout = new wxBoxSizer(wxVERTICAL);
-        WrappingText* bannerText = new WrappingText(banner, wxString::FromUTF8(day == 25
-            ? "\xF0\x9F\x8E\x81 Merry Christmas! Jesus is born! Today's Daily is extra special."
-            : "\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this month is a Christmas verse."),
+        WrappingText* bannerText = new WrappingText(banner, wxString::FromUTF8(
+            Theme::SeasonNow() == Season::Lent ? LentBanner(LentPosition(year, month, day))
+            : day == 25
+            ? std::string("\xF0\x9F\x8E\x81 Merry Christmas! Jesus is born! Today's Daily is extra special.")
+            : std::string("\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this month is a Christmas verse.")),
             wxALIGN_CENTER_HORIZONTAL);
         bannerLayout->Add(bannerText, 0, wxALL | wxEXPAND, 10);
         banner->SetSizer(bannerLayout);
         layout->Add(banner, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
+    }
+
+    // March 30 to April 2, New Zealand time: the Michael Event.
+    int michaelYear;
+    if (const int michaelDay = MichaelDay(std::time(nullptr), michaelYear)) {
+        wxPanel* card = new wxPanel(this);
+        card->SetBackgroundColour(*wxWHITE);
+        wxBoxSizer* cardLayout = new wxBoxSizer(wxVERTICAL);
+        cardLayout->Add(new WrappingText(card, wxString::Format(
+            "Michael Event, day %d of 4. Bibirble in reverse: you get the reference, you write the verse!", michaelDay),
+            wxALIGN_CENTER_HORIZONTAL), 0, wxALL | wxEXPAND, 10);
+        wxButton* play = new wxButton(card, wxID_ANY, "Play Michael Event");
+        play->SetBackgroundColour(Theme::Accent());
+        play->SetForegroundColour(Theme::AccentText());
+        play->SetFont(wxFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
+        play->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            if (m_onOpenMichael) m_onOpenMichael();
+        });
+        cardLayout->Add(play, 0, wxALIGN_CENTER | wxLEFT | wxRIGHT | wxBOTTOM, 10);
+        card->SetSizer(cardLayout);
+        layout->Add(card, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, 10);
     }
 
     wxStaticText* headline = new wxStaticText(this, wxID_ANY, "Choose a mode to begin");
@@ -136,6 +182,13 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Michael Event: Bibirble in reverse, March 30 to April 2 New Zealand "
+        "time. You get the reference and write out the verse, on a keyboard "
+        "made for the Bible.",
+        "Lent: from Ash Wednesday to Easter the app turns deep red, like "
+        "the blood of the Lamb, and the Dailies walk through 40 days of verses to the empty tomb.",
+        "Score: every Daily and Random game now ends with a score out of 100. "
+        "Brown squares count full, tan squares count half.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "
         "it, zoom with the + and - buttons, the mouse wheel or a pinch, or "
         "slide it with the arrow pad. Tap a place and its levels open in a "

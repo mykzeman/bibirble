@@ -9,7 +9,7 @@ endif()
 
 # The version: bump it here (and BIBIRBLE_VERSION_LABEL) before tagging a
 # release. The release tag must match: v0.5.0-alpha (see release.yml).
-project(Bibirble VERSION 0.6.1)
+project(Bibirble VERSION 0.7.0)
 set(BIBIRBLE_VERSION_LABEL "alpha")  # "alpha", "alphaview" (alpha preview), "beta", "rc1", or "" for a full release
 
 set(BIBIRBLE_VERSION_NAME "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
@@ -66,6 +66,11 @@ set(SOURCES
     src/SeededRandom.h
     src/UsefulVerses.h
     src/ChristmasVerses.h
+    src/LentVerses.h
+    src/MichaelEvent.cpp
+    src/MichaelEvent.h
+    src/MichaelScreen.cpp
+    src/MichaelScreen.h
     src/Theme.h
     src/AgeCheck.h
     src/AppVersion.cpp
@@ -182,6 +187,7 @@ endif()
 enable_testing()
 add_executable(story_tests
     tests/story_tests.cpp
+    src/MichaelEvent.cpp
     src/BibleData.cpp
     src/GameState.cpp
     src/SeededRandom.cpp

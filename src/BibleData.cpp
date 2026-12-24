@@ -1,6 +1,7 @@
 #include "BibleData.h"
 #include "UsefulVerses.h"
 #include "ChristmasVerses.h"
+#include "LentVerses.h"
 #include "EmbeddedData.h"
 #include "SeededRandom.h"
 #include <fstream>
@@ -118,11 +119,16 @@ std::vector<int> BibleData::getUsefulVerseIndices() const {
     return indices;
 }
 
-std::vector<int> BibleData::getChristmasVerseIndices() const {
+std::vector<int> BibleData::getSeasonVerseIndices(Season season) const {
     std::vector<int> indices;
-    for (const auto& ref : kChristmasVerses) {
+    auto add = [&](const UsefulVerseRef& ref) {
         const int i = findStdRef(ref.book, ref.chapter, ref.verse);
         if (i >= 0) indices.push_back(i);
+    };
+    if (season == Season::Christmas) {
+        for (const auto& ref : kChristmasVerses) add(ref);
+    } else if (season == Season::Lent) {
+        for (const auto& ref : kLentVerses) add(ref);
     }
     return indices;
 }

@@ -7,7 +7,6 @@
 
 #include "SeededRandom.h"
 
-namespace {
 const char* EmojiFor(GuessColor color) {
     switch (color) {
         // Brown, tan and black. There's no tan square emoji, so tan uses the
@@ -18,12 +17,11 @@ const char* EmojiFor(GuessColor color) {
         default:                 return "\xE2\xAC\x9B";      // ⬛
     }
 }
-}  // namespace
 
 void GameState::Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool newBookHints, const Verse& verse,
-                      bool newChristmas) {
+                      Season newSeason) {
     mode = newMode;
-    christmas = newChristmas;
+    season = newSeason;
     usefulOnly = false;
     seed = newSeed;
     hardMode = newHardMode;
@@ -90,6 +88,15 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
     return "";
 }
 
+int GameState::Score() const {
+    std::vector<GuessColor> squares;
+    for (const auto& record : history) {
+        squares.push_back(record.bookColor);
+        squares.insert(squares.end(), record.digitColors.begin(), record.digitColors.end());
+    }
+    return ScoreOutOf100(squares);
+}
+
 std::string GameState::BuildShareText(const std::string& versionName) const {
     std::vector<std::string> lines;
     for (const auto& record : history) {
@@ -107,11 +114,13 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     else if (mode == GameMode::Random) out << "Random (seed " << seed << ")";
     else out << "Story";
     if (!versionName.empty()) out << " " << versionName;
-    if (christmas) out << " \xF0\x9F\x8E\x84";  // 🎄
+    if (season == Season::Christmas) out << " \xF0\x9F\x8E\x84";  // 🎄
+    if (season == Season::Lent) out << " \xE2\x9C\x9D\xEF\xB8\x8F";  // ✝️
     out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
-    out << "\nCould you beat this score?\n";
+    out << "\nScore: " << Score() << "/100\n";
+    out << "Could you beat this score?\n";
     out << "Play: " << ShareLink() << "\n";
     out << "Download: " << kDownloadUrl;
     return out.str();
@@ -121,7 +130,8 @@ std::string GameState::ShareLink() const {
     if (mode != GameMode::Random) return kSiteUrl;
     std::string link = std::string(kSiteUrl) + "/?seed=" + std::to_string(seed);
     if (usefulOnly) link += "&useful=1";
-    if (christmas) link += "&christmas=1";
+    if (season == Season::Christmas) link += "&christmas=1";
+    if (season == Season::Lent) link += "&lent=1";
     return link;
 }
 

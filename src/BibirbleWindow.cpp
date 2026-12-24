@@ -4,6 +4,7 @@
 #include "Theme.h"
 #include "SeededRandom.h"
 #include "ChristmasVerses.h"
+#include "LentVerses.h"
 #include "EmbeddedData.h"
 #include "WrappingText.h"
 #include <wx/display.h>
@@ -117,7 +118,8 @@ void BibirbleWindow::SetupUi() {
     m_mainLayout = new wxBoxSizer(wxVERTICAL);
 
     // Header
-    // December: Christmas trees around a red title (see ApplyTheme()).
+    // December: Christmas trees around a red title. Lent: crosses around a
+    // blood red one (see ApplyTheme()).
     m_title = new wxStaticText(m_centralPanel, wxID_ANY, "Bibirble");
     wxFont titleFont(24, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
     m_title->SetFont(titleFont);
@@ -138,6 +140,13 @@ void BibirbleWindow::SetupUi() {
     m_settingsScreen->SetOnBack([this]() { OnSettingsBack(); });
     m_settingsScreen->SetOnRandomizeSeed([this]() { OnRandomizeSeed(); });
     m_mainLayout->Add(m_settingsScreen, 1, wxEXPAND | wxALL, 5);
+
+    // The Michael Event
+    m_startScreen->SetOnOpenMichael([this]() { OnOpenMichael(); });
+    m_michaelScreen = new MichaelScreen(m_centralPanel);
+    m_michaelScreen->SetOnBack([this]() { ShowStartScreen(); });
+    m_michaelScreen->SetOnGuess([this]() { m_persistence.SetMichael(m_michael.ToJson()); });
+    m_mainLayout->Add(m_michaelScreen, 1, wxEXPAND | wxALL, 5);
 
     // Story Mode map
     m_storyMapScreen = new StoryMapScreen(m_centralPanel);
@@ -466,14 +475,16 @@ void BibirbleWindow::ApplyTheme(bool story) {
     const bool changing = Theme::StoryLook() != story;
     const wxColour oldBg = Theme::Background(), oldAccent = Theme::Accent(), oldText = Theme::AccentText();
     Theme::StoryLook() = story;
-    if (changing && Theme::ChristmasSeason()) {
+    if (changing && Theme::LookNow() != Season::None) {
         RecolourTree(m_centralPanel, oldBg, Theme::Background(), oldAccent, Theme::Accent(), oldText,
                      Theme::AccentText());
     }
     m_title->SetLabel(Theme::Christmas()
         ? wxString::FromUTF8("\xF0\x9F\x8E\x84 Bibirble \xF0\x9F\x8E\x84")  // 🎄 Bibirble 🎄
+        : Theme::Lent()
+        ? wxString::FromUTF8("\xE2\x9C\x9D\xEF\xB8\x8E Bibirble \xE2\x9C\x9D\xEF\xB8\x8E")  // plain crosses, in the title colour
         : wxString("Bibirble"));
-    m_title->SetForegroundColour(Theme::Christmas() ? Theme::Accent() : wxNullColour);
+    m_title->SetForegroundColour(Theme::Christmas() || Theme::Lent() ? Theme::Accent() : wxNullColour);
     m_title->Refresh();
 }
 
@@ -482,7 +493,7 @@ void BibirbleWindow::ShowOnly(wxWindow* screen) {
                (screen == m_gamePanel && m_state.mode == GameMode::Story));
     for (wxWindow* w : {static_cast<wxWindow*>(m_startScreen), static_cast<wxWindow*>(m_settingsScreen),
                         static_cast<wxWindow*>(m_storyMapScreen), static_cast<wxWindow*>(m_storyScreen),
-                        static_cast<wxWindow*>(m_gamePanel)}) {
+                        static_cast<wxWindow*>(m_michaelScreen), static_cast<wxWindow*>(m_gamePanel)}) {
         m_mainLayout->Show(w, w == screen);
     }
     // The Story map fills the window, so no "Bibirble" title above it.
@@ -521,6 +532,83 @@ void BibirbleWindow::OnStartDaily() {
 void BibirbleWindow::OnStartRandom() {
     m_settingsReturnTo = ReturnScreen::Game;
     StartNewGame(GameMode::Random, m_settingsScreen->GetHardMode(), m_settingsScreen->GetSeedText());
+}
+
+// Matches openMichael() in Bibirble-web's michael.js.
+void BibirbleWindow::OnOpenMichael() {
+    ApplyBibleVersionSetting();
+    int year;
+    const int day = MichaelDay(std::time(nullptr), year);
+    if (!day || !m_data.isLoaded()) {
+        wxMessageBox(day ? "Couldn't load the Bible verses." : "The Michael Event is over. See you next year!",
+                     "Michael Event", wxOK | wxICON_INFORMATION);
+        return;
+    }
+    // The verse is picked from the World English Bible, so it's the same for
+    // everyone, then found in the player's version.
+    const bool isWeb = m_data.version().id == std::string("web");
+    if (!isWeb && !m_webData.isLoaded()) m_webData.loadVersion(BibleVersions().front());
+    const BibleData& web = isWeb ? m_data : m_webData;
+    const bool allowMature = m_settingsScreen->GetR18Mode();
+
+    MichaelGame game;
+    game.key = std::to_string(year) + "-" + std::to_string(day);
+    Verse webVerse = web.getVerseAtIndex(PickMichaelVerse(web, year, day, allowMature));
+    game.versionId = m_data.version().id;
+    bool resumed = false;
+    try {
+        // A game carries on with the verse and Bible version it was started in.
+        const nlohmann::json& saved = m_persistence.GetMichael();
+        if (saved.is_object() && saved.value("key", "") == game.key) {
+            const std::string ref = saved.at("ref");
+            const size_t space = ref.find(' '), colon = ref.find(':');
+            const int i = web.findStdRef(ref.substr(0, space), std::stoi(ref.substr(space + 1)),
+                                         std::stoi(ref.substr(colon + 1)));
+            auto guesses = saved.at("guesses").get<std::vector<std::vector<std::string>>>();
+            const std::string version = saved.at("version");
+            if (i >= 0) {
+                webVerse = web.getVerseAtIndex(i);
+                game.guesses = guesses;
+                game.versionId = version;
+                resumed = true;
+            }
+        }
+    } catch (...) {
+        // An unreadable save: start today's puzzle again.
+    }
+    game.ref = webVerse.book + " " + std::to_string(webVerse.stdChapter) + ":" + std::to_string(webVerse.stdVerse);
+
+    // The Bible it's played in: normally the player's, but a saved game may
+    // have been started in another.
+    BibleData other;
+    const BibleData* own = &m_data;
+    if (game.versionId == "web") {
+        own = &web;
+    } else if (game.versionId != m_data.version().id) {
+        other.loadVersion(FindBibleVersion(game.versionId));
+        own = &other;
+    }
+    int index = own->findStdRef(webVerse.book, webVerse.stdChapter, webVerse.stdVerse);
+    if (index >= 0 && !resumed && !allowMature && own->getVerseAtIndex(index).mature) index = -1;
+    wxString notice;
+    if (index < 0) {
+        notice = "Today's verse is from the World English Bible instead of the " +
+                 wxString::FromUTF8(own->version().name) + ".";
+        own = &web;
+        index = web.findStdRef(webVerse.book, webVerse.stdChapter, webVerse.stdVerse);
+    }
+    const Verse verse = own->getVerseAtIndex(index);
+    static const char* const dates[] = {"-03-30", "-03-31", "-04-01", "-04-02"};
+    game.date = std::to_string(year) + dates[day - 1];
+    game.versionId = own->version().id;
+    game.versionShort = own->version().shortName;
+    game.reference = BibleData::BookDisplayName(verse.book) + " " + std::to_string(verse.chapter) + ":" +
+                     std::to_string(verse.verse);
+    game.text = verse.text;
+    game.answer = SplitWords(verse.text);
+    m_michael = game;
+    ShowOnly(m_michaelScreen);
+    m_michaelScreen->Show(m_michael, wxString::Format("Michael Event, day %d of 4", day), notice);
 }
 
 void BibirbleWindow::OnOpenSettings() {
@@ -603,18 +691,17 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     // Matches initGame() in Bibirble-web's data.js.
     m_gameInWeb = false;
     wxString notice;
-    bool christmas = false;
+    Season season = Season::None;
     std::vector<int> candidates;
     int idx = -1;
     if (m_data.version().id != std::string("web")) {
         if (!m_webData.isLoaded()) m_webData.loadVersion(BibleVersions().front());
     }
     if (m_data.version().id != std::string("web") && m_webData.isLoaded()) {
-        bool webChristmas = false;
+        Season webSeason = Season::None;
         std::vector<int> webCandidates;
-        const int webIdx = PickGameVerse(m_webData, mode, seed, webChristmas, webCandidates);
-        christmas = false;
-        idx = PickGameVerse(m_data, mode, seed, christmas, candidates);
+        const int webIdx = PickGameVerse(m_webData, mode, seed, webSeason, webCandidates);
+        idx = PickGameVerse(m_data, mode, seed, season, candidates);
         if (webIdx != -1) {
             const Verse webVerse = m_webData.getVerseAtIndex(webIdx);
             const int local = m_data.findStdRef(webVerse.book, webVerse.stdChapter, webVerse.stdVerse);
@@ -623,7 +710,7 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
                 idx = local;
             } else if (mode == GameMode::Daily) {
                 m_gameInWeb = true;
-                christmas = webChristmas;
+                season = webSeason;
                 candidates = webCandidates;
                 idx = webIdx;
                 notice = "Today's verse isn't in the " + versionName +
@@ -635,14 +722,14 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
             }
         }
     } else {
-        idx = PickGameVerse(m_data, mode, seed, christmas, candidates);
+        idx = PickGameVerse(m_data, mode, seed, season, candidates);
     }
     const BibleData& data = GameData();
     // Only offer books that can be the answer in this game's verse pool.
     m_allBooks = data.getBooks(candidates);
     Verse verse = data.getVerseAtIndex(idx);
-    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, christmas);
-    m_state.usefulOnly = !christmas && m_settingsScreen->GetUsefulOnly();
+    m_state.Reset(mode, seed, hardMode, m_settingsScreen->GetBookHints(), verse, season);
+    m_state.usefulOnly = season == Season::None && m_settingsScreen->GetUsefulOnly();
 
     if (mode == GameMode::Random) {
         wxString seedStr = wxString::Format("%lld", (long long)seed);
@@ -660,27 +747,38 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
     ShowColourGuideOnce();
 }
 
-int BibirbleWindow::PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, bool& christmas,
+int BibirbleWindow::PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, Season& season,
                                   std::vector<int>& candidates) const {
-    // December: the Daily is always a Christmas verse; Random games are too
-    // while the Christmas verses setting is on. Matches the web version.
-    christmas = IsChristmasSeason() &&
-        (mode == GameMode::Daily || m_settingsScreen->GetChristmasVerses());
+    // December and Lent: the Daily is always one of the season's verses;
+    // Random games are too while its verses setting is on. Matches the web
+    // version.
+    season = mode == GameMode::Daily || m_settingsScreen->GetSeasonVerses() ? CurrentSeason() : Season::None;
     candidates.clear();
-    if (christmas) {
-        for (int i : data.getChristmasVerseIndices()) {
+    if (season != Season::None) {
+        for (int i : data.getSeasonVerseIndices(season)) {
             if (!data.getVerseAtIndex(i).mature || m_settingsScreen->GetR18Mode()) {
                 candidates.push_back(i);
             }
         }
-        christmas = !candidates.empty();
+        if (candidates.empty()) season = Season::None;
     }
-    if (!christmas) {
+    if (season == Season::None) {
         candidates = data.getCandidateIndices(
             m_settingsScreen->GetUsefulOnly(), m_settingsScreen->GetR18Mode());
     }
     if (candidates.empty()) return -1;
-    if (christmas && mode == GameMode::Daily) {
+    if (season == Season::Lent && mode == GameMode::Daily) {
+        // Lent: today's verse on the walk from Ash Wednesday to Easter.
+        int year, month, day;
+        GetTodayLocalDate(year, month, day);
+        const int position = LentPosition(year, month, day);
+        if (position != -1) {
+            const UsefulVerseRef& ref = kLentVerses[position];
+            const int today = data.findStdRef(ref.book, ref.chapter, ref.verse);
+            if (std::find(candidates.begin(), candidates.end(), today) != candidates.end()) return today;
+        }
+    }
+    if (season == Season::Christmas && mode == GameMode::Daily) {
         int special = -1;
         for (int k = 0; k < (int)candidates.size(); ++k) {
             const Verse v = data.getVerseAtIndex(candidates[k]);
@@ -745,10 +843,14 @@ void BibirbleWindow::UpdateRevealText() {
     // constructor uses the C locale and turns such verses into "(null)".
     wxString text;
     if (m_state.gameOver && m_state.currentStage == -1) {
-        text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, 7)) +
+        text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, -1)) +
                wxString::Format("\n\n- %s %d:%d",
                                wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
                                m_state.targetVerse.chapter, m_state.targetVerse.verse);
+        // Story Mode has stars instead of a score.
+        if (m_state.mode != GameMode::Story) {
+            text += wxString::Format("\nScore: %d/100", m_state.Score());
+        }
     } else {
         text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, m_state.currentStage));
     }
@@ -960,16 +1062,19 @@ int BibirbleWindow::ProcessTurn() {
     // Story Mode shows its own messages (HandleStoryVerseEnd).
     const bool story = m_state.mode == GameMode::Story;
     if (correctCount == 5) {
-        if (!story) wxMessageBox("You got it correct!", "Winner", wxOK | wxICON_INFORMATION);
+        if (!story) {
+            wxMessageBox(wxString::Format("You got it correct! Your score: %d/100", m_state.Score()),
+                         "Winner", wxOK | wxICON_INFORMATION);
+        }
         return -1;
     } else if (story && m_state.currentStage + 1 >= (int)m_rows.size()) {
         return -1;
     } else if (m_state.currentStage + 1 >= (int)m_rows.size()) {
         wxString msg = wxString::Format(
             "You ran out of guesses. The correct answer was %s %d:%d. "
-            "Maybe you should read your Bible to reflect on what you got wrong!",
+            "Maybe you should read your Bible to reflect on what you got wrong!\n\nYour score: %d/100",
             wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
-            m_state.targetVerse.chapter, m_state.targetVerse.verse);
+            m_state.targetVerse.chapter, m_state.targetVerse.verse, m_state.Score());
         wxMessageBox(msg, "Game Over", wxOK | wxICON_INFORMATION);
         return -1;
     }

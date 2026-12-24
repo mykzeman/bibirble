@@ -6,6 +6,10 @@
 
 #include "BibleData.h"
 #include "GuessColor.h"
+#include "SeededRandom.h"
+
+// The share text's square for a clue: 🟫, 🟨 or ⬛.
+const char* EmojiFor(GuessColor color);
 
 enum class GameMode { Daily, Random, Story };
 
@@ -22,7 +26,7 @@ struct GuessRecord {
 class GameState {
 public:
     void Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool newBookHints, const Verse& verse,
-               bool newChristmas = false);
+               Season newSeason = Season::None);
 
     GameMode mode = GameMode::Daily;
     int64_t seed = 0;
@@ -30,8 +34,8 @@ public:
     // Accessibility assist: narrow later rows' book lists using book clues.
     // Works in hard mode too (then it follows authors), like the web version.
     bool bookHints = false;
-    // A Christmas verse game (December). Share text gets a tree.
-    bool christmas = false;
+    // A Christmas or Lent verse game. Share text gets a tree or a cross.
+    Season season = Season::None;
     // A "Useful verses only" game. Goes into the share link so it opens the
     // same puzzle. Set by BibirbleWindow after Reset().
     bool usefulOnly = false;
@@ -52,9 +56,15 @@ public:
     // its traditional author ("Moses", "Paul"), like the web version.
     std::string BookGroup(const std::string& book, const BibleData& data) const;
 
+    // The score out of 100: every brown (green) square counts 1 and every tan
+    // (yellow) one a half, divided by all the squares in the rows played.
+    // Rows never played don't count, so a first-try win is 100. Rounded to a
+    // whole number, the same as the web version's calcScore() in submit.js.
+    int Score() const;
+
     // Spoiler-free share text, the same as the web version's: a title line
     // ("Bibirble Daily 2026-11-21 WEB 4/7*"), the Wordle-style emoji grid
-    // (🟫/🟨/⬛) for the rows played, a challenge, a link to play it on
+    // (🟫/🟨/⬛) for the rows played, the score out of 100, a challenge, a link to play it on
     // bibirble.app (ShareLink()) and a link to download the desktop game
     // (kDownloadUrl). No answer.
     // Immune to the web's gray/grey emoji-key mismatch since there is only
@@ -63,7 +73,7 @@ public:
     std::string BuildShareText(const std::string& versionName) const;
 
     // bibirble.app, or for a Random game a link that opens the same puzzle
-    // there (https://bibirble.app/?seed=42&useful=1&christmas=1), the same as
+    // there (https://bibirble.app/?seed=42&useful=1, or &christmas=1 or &lent=1), the same as
     // the web version's shareLink() in answer.js. The verse is picked by its
     // World English Bible reference, so it is the same verse in every version.
     std::string ShareLink() const;

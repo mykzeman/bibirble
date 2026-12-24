@@ -4,6 +4,8 @@
 #include "BibleData.h"
 #include "GameRow.h"
 #include "GameState.h"
+#include "MichaelEvent.h"
+#include "MichaelScreen.h"
 #include "PersistenceManager.h"
 #include "SettingsScreen.h"
 #include "StartScreen.h"
@@ -71,6 +73,9 @@ private:
     void OnPlayRandom();
     void OnViewSetSeed();
 
+    // The Michael Event: opens today's puzzle, or carries on with it.
+    void OnOpenMichael();
+
     // Story Mode (docs/STORY_MODE.md)
     void OnOpenStory();
     void ShowStoryMap();
@@ -110,9 +115,9 @@ private:
     // The Bible the current game is played in: m_data, or m_webData (above).
     const BibleData& GameData() const { return m_gameInWeb ? m_webData : m_data; }
     // Daily/Random verse picking in one Bible: fills candidates (the pool)
-    // and christmas (false if the Bible has no Christmas verses), returns the
+    // and season (None if the Bible has none of its verses), returns the
     // verse's index or -1.
-    int PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, bool& christmas,
+    int PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, Season& season,
                       std::vector<int>& candidates) const;
     // "This verse isn't in your version" note under the verse (hidden when empty).
     void SetVersionNotice(const wxString& text);
@@ -132,6 +137,8 @@ private:
     StartScreen* m_startScreen;
     SettingsScreen* m_settingsScreen;
     StoryMapScreen* m_storyMapScreen;
+    MichaelScreen* m_michaelScreen;
+    MichaelGame m_michael;
     StoryScreen* m_storyScreen;  // story text + fill-in-the-blank puzzles, full screen
     wxPanel* m_gamePanel;
 

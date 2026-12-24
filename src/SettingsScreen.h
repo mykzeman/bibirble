@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-// Bible version, Christmas verses (December only), Hard Mode, Useful-verses-only, Book hints and R18 mode toggles + seed entry/randomize/readout, matching the web
+// Bible version, Christmas or Lent verses (only in season), Hard Mode, Useful-verses-only, Book hints and R18 mode toggles + seed entry/randomize/readout, matching the web
 // version's Settings screen. Seed and hard-mode apply to the next game
 // started, same as the web version. An Updates section shows the version and
 // checks GitHub for a new one (src/Updater.h). A Credits section at the bottom names the
@@ -23,9 +23,9 @@ public:
     bool GetBookHints() const;
     // R18 mode only turns on after a date-of-birth check (18 or older).
     bool GetR18Mode() const;
-    // December only: Random games pick Christmas verses too. (December's
-    // Daily is always a Christmas verse.)
-    bool GetChristmasVerses() const;
+    // December and Lent only: Random games pick the season's verses too. (The
+    // Daily always does.)
+    bool GetSeasonVerses() const;
     // The picked Bible version's id (BibleVersions.h).
     std::string GetBibleVersion() const;
     void SetBibleVersion(const std::string& id);
@@ -49,7 +49,7 @@ private:
     wxCheckBox* m_usefulOnlyCheck = nullptr;
     wxCheckBox* m_bookHintsCheck = nullptr;
     wxCheckBox* m_r18Check = nullptr;
-    wxCheckBox* m_christmasCheck = nullptr;
+    wxCheckBox* m_seasonCheck = nullptr;
     bool m_r18Verified = false;
 
     bool VerifyAge();

@@ -62,17 +62,20 @@ void SettingsScreen::SetupUi() {
     versionRow->Add(m_versionChoice, 2, wxALIGN_CENTER_VERTICAL | wxALL, 8);
     cardLayout->Add(versionRow, 0, wxEXPAND);
 
-    // December only: Christmas verses for Random games too.
-    if (Theme::Christmas()) {
-        wxBoxSizer* christmasRow = new wxBoxSizer(wxHORIZONTAL);
-        WrappingText* christmasLabel = new WrappingText(card, wxString::FromUTF8(
-            "\xF0\x9F\x8E\x84 Christmas verses (Random games pick Christmas verses too; "
-            "December's Daily is always one)"));
-        christmasRow->Add(christmasLabel, 1, wxALIGN_CENTER_VERTICAL | wxALL, 8);
-        m_christmasCheck = new wxCheckBox(card, wxID_ANY, "");
-        m_christmasCheck->SetValue(true);
-        christmasRow->Add(m_christmasCheck, 0, wxALIGN_CENTER_VERTICAL | wxALL, 8);
-        cardLayout->Add(christmasRow, 0, wxEXPAND);
+    // December and Lent only: the season's verses for Random games too.
+    if (Theme::SeasonNow() != Season::None) {
+        wxBoxSizer* seasonRow = new wxBoxSizer(wxHORIZONTAL);
+        WrappingText* seasonLabel = new WrappingText(card, wxString::FromUTF8(
+            Theme::SeasonNow() == Season::Lent
+            ? "\xE2\x9C\x9D\xEF\xB8\x8E Lent verses (Random games pick Lent verses too; "
+              "the Daily is always one until Easter)"
+            : "\xF0\x9F\x8E\x84 Christmas verses (Random games pick Christmas verses too; "
+              "December's Daily is always one)"));
+        seasonRow->Add(seasonLabel, 1, wxALIGN_CENTER_VERTICAL | wxALL, 8);
+        m_seasonCheck = new wxCheckBox(card, wxID_ANY, "");
+        m_seasonCheck->SetValue(true);
+        seasonRow->Add(m_seasonCheck, 0, wxALIGN_CENTER_VERTICAL | wxALL, 8);
+        cardLayout->Add(seasonRow, 0, wxEXPAND);
     }
 
     wxBoxSizer* hardModeRow = new wxBoxSizer(wxHORIZONTAL);
@@ -133,7 +136,7 @@ void SettingsScreen::SetupUi() {
     cardLayout->Add(randomizeBtn, 0, wxALIGN_CENTER | wxALL, 8);
 
     WrappingText* note = new WrappingText(card,
-        "Bible version, seed settings, Christmas verses, hard mode, useful verses only, book hints, and R18 mode apply to the next game you start. "
+        "Bible version, seed settings, Christmas and Lent verses, hard mode, useful verses only, book hints, and R18 mode apply to the next game you start. "
         "You can return here anytime.");
     cardLayout->Add(note, 0, wxEXPAND | wxALL, 8);
 
@@ -224,8 +227,8 @@ bool SettingsScreen::GetR18Mode() const {
     return m_r18Check && m_r18Check->GetValue() && m_r18Verified;
 }
 
-bool SettingsScreen::GetChristmasVerses() const {
-    return m_christmasCheck && m_christmasCheck->GetValue();
+bool SettingsScreen::GetSeasonVerses() const {
+    return m_seasonCheck && m_seasonCheck->GetValue();
 }
 
 bool SettingsScreen::VerifyAge() {

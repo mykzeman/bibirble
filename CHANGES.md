@@ -389,3 +389,62 @@ Settings has a Bible version picker: World English Bible (default), King James V
   puzzle.
 - The two Septuagints had a ⌃ after every "you" that means more than one person (1847 verses each). It looked
   like a mistake, so it's gone too.
+
+
+## Version 0.7.0 alpha: a score out of 100
+
+- Every Daily and Random game now ends with a score out of 100: the brown squares, plus half the tan squares,
+  divided by all the squares (`GameState::Score()`). It's rounded to a whole number.
+- Only the rows you played count, so a first-try win is 100 and a quick win isn't marked down for its empty rows.
+- The score shows in the end message, under the verse, and in the share text (`Score: 70/100`). Story Mode
+  keeps its stars instead.
+- The web version has the same score (Bibirble-web's `calcScore()` in `submit.js`), and `story_tests` checks
+  the maths.
+
+
+## Version 0.7.0 alpha: the full verse when a game ends
+
+- When a game ended, the last few words of some verses still showed as "...". It happened when a verse's words
+  didn't split evenly into 7 parts, like Luke 2:1.
+- `BibirbleWindow::UpdateRevealText()` now asks for the whole verse (stage -1), like the web version.
+  `story_tests` checks it.
+
+
+## Version 0.7.0 alpha: the 40 days of Lent
+
+- From Ash Wednesday to Easter Sunday the Dailies tell one story in order (`src/LentVerses.h`): ashes, the
+  wilderness, turning back to God, prayer and fasting, taking up the cross, the suffering servant, Holy Week and
+  the empty tomb. Lent's 40 days leave out Sundays, so each Sunday gets a verse of hope.
+- Easter moves every year, so the game works it out (`EasterSunday()` and `LentPosition()` in
+  `src/SeededRandom.cpp`), by the Western church calendar. The next Lent starts on February 10, 2027.
+- The app turns lavender and purple (`src/Theme.h`), the menu says which day of the 40 it is, and Settings gets a
+  Lent verses switch for Random games. Story Mode keeps its usual look.
+- Share text gets a cross, and a Random game's link ends with `&lent=1`.
+- A shared Christmas or Lent link opens the same verse at any time of year on bibirble.app. Christmas links used
+  to open a different verse outside December.
+- Christmas and Lent now share one `Season` setting in place of the `christmas` one. The web version has the same
+  season (Bibirble-web's `scripts/season.js` and `scripts/lent.js`), and `story_tests` checks the dates and verses.
+
+
+## Version 0.7.0 alpha: Lent is blood red
+
+- Lent's look is now deep blood red instead of purple, for the blood of the Lamb (1 Peter 1:19). It's darker than
+  the Christmas red, so the two seasons don't look alike (`src/Theme.h`; `.lent` in Bibirble-web's `styles.css`).
+- The crosses in the title, menu banner and Settings are plain ones that take the red, since the emoji cross has a
+  purple box. Share text keeps the emoji.
+
+## Version 0.7.0 alpha: The Michael Event
+
+- From March 30 to April 2, New Zealand time (the same moment for everyone), the menu has a second game: Bibirble in reverse. You're given the reference and write out the verse in 7 tries, one box per word (`src/MichaelEvent.h/cpp`, `src/MichaelScreen.h/cpp`).
+- Every word gets a colour: brown is the right word in the right place, tan is in the verse somewhere else, black isn't in it. Brown words stay filled in. Capitals and punctuation don't matter.
+- A new verse each day, and it can be any verse in the Bible, long or short. Mature verses only come up in R18 mode, like the other games.
+- It has its own keyboard, the Bible keyboard. The letters were placed by a search over every letter pair in the World English Bible for the least thumb travel (about 35% less than QWERTY), so it's the same for both games.
+- It joins in with Lent: the app wears Lent's red for all four days, even in a year when Easter has already been (`Theme::LookNow()`).
+- Leaving doesn't lose your guesses, and the end shows the verse, your score out of 100 and a spoiler-free Share button. The Daily is untouched, so you can play both.
+- The score sum moved to `ScoreOutOf100()` in `src/GuessColor.h`, so both games share it.
+
+## Version 0.7.0 alpha: Punctuation in the Michael Event
+
+- Punctuation counts now. A word is only brown with its punctuation right; the right word with the wrong punctuation is tan, and stays in its box ready to be fixed. Capitals still don't matter.
+- The Bible keyboard has a punctuation row, with the commonest marks under the thumbs, and brackets beside Next word.
+- Curly and straight quotes are the same, and so are long and short dashes (`FullWord()` in `src/MichaelEvent.cpp`). Editors' square brackets in a few versions don't have to be typed.
