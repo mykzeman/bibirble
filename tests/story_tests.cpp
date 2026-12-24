@@ -4,6 +4,7 @@
 #include "BibleData.h"
 #include "GameState.h"
 #include "LentVerses.h"
+#include "MichaelEvent.h"
 #include "StoryMap.h"
 #include "StoryProgress.h"
 #include "WordPuzzle.h"
@@ -482,6 +483,50 @@ void TestLent(const BibleData& bible) {
     game.Reset(GameMode::Random, 42, false, false, bible.getVerseAtIndex(verses[0]), Season::Lent);
     CHECK(game.ShareLink() == "https://bibirble.app/?seed=42&lent=1");
 }
+
+// The Michael Event: its days in New Zealand time, any verse, and word clues.
+void TestMichael(const BibleData& bible) {
+    int year;
+    // 2027: daylight time (UTC+13) until Sunday April 4.
+    CHECK(MichaelDay(1806317999, year) == 0 && year == 2027);  // March 29, 10:59:59 UTC
+    CHECK(MichaelDay(1806318000, year) == 1);                  // midnight on March 30 in New Zealand
+    CHECK(MichaelDay(1806318000 + 86400, year) == 2);
+    CHECK(MichaelDay(1806318000 + 4 * 86400 - 1, year) == 4);
+    CHECK(MichaelDay(1806318000 + 4 * 86400, year) == 0);
+    // 2029: the clocks change on Sunday April 1, so April 2 starts an hour later in UTC.
+    CHECK(MichaelDay(1869476400 + 3 * 86400, year) == 3 && year == 2029);
+    CHECK(MichaelDay(1869476400 + 3 * 86400 + 3600, year) == 4);
+    CHECK(MichaelDay(1869476400 + 4 * 86400 + 3599, year) == 4);
+    CHECK(MichaelDay(1869476400 + 4 * 86400 + 3600, year) == 0);
+
+    std::set<int> picks;
+    for (int y = 2027; y < 2077; ++y) {
+        for (int d = 1; d <= 4; ++d) {
+            const int i = PickMichaelVerse(bible, y, d, false);
+            CHECK(i >= 0 && !bible.getVerseAtIndex(i).mature);
+            picks.insert(i);
+        }
+    }
+    CHECK(picks.size() > 195);  // spread over the whole Bible
+
+    CHECK(PlainWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,") == "dont" && PlainWord("C\xC3\xA6sar") == "caesar");
+    const auto words = SplitWords("Yes\xE2\x80\x94the LORD -- he is God.");
+    CHECK(words.size() == 6 && PlainWord(words[1]) == "the" && PlainWord(words[5]) == "god");
+    const GuessColor B = GuessColor::Green, T = GuessColor::Yellow, X = GuessColor::Gray;
+    CHECK((ScoreWords({"JESUS", "", "wept"}, {"Jesus", "wept."}) == std::vector<GuessColor>{B, X}));
+    CHECK((ScoreWords({"the", "the", "god"}, {"The", "God", "of"}) == std::vector<GuessColor>{B, X, T}));
+
+    MichaelGame game;
+    game.answer = {"God", "is", "love."};
+    game.date = "2027-03-30";
+    game.versionShort = "WEB";
+    game.guesses = {{"love", "is", ""}};
+    CHECK(!game.Over() && game.Score() == 50);
+    game.guesses.push_back({"god", "is", "love"});
+    CHECK(game.Won() && game.Over() && game.Score() == 75);
+    CHECK(game.ShareText().rfind("Bibirble Michael Event 2027-03-30 WEB 2/7\n\n", 0) == 0);
+    CHECK(game.ShareText().find("love") == std::string::npos);
+}
 }  // namespace
 
 int main() {
@@ -502,6 +547,7 @@ int main() {
     TestScore();
     TestFullVerse(bible);
     TestLent(bible);
+    TestMichael(bible);
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

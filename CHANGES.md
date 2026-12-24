@@ -432,3 +432,13 @@ Settings has a Bible version picker: World English Bible (default), King James V
   the Christmas red, so the two seasons don't look alike (`src/Theme.h`; `.lent` in Bibirble-web's `styles.css`).
 - The crosses in the title, menu banner and Settings are plain ones that take the red, since the emoji cross has a
   purple box. Share text keeps the emoji.
+
+## Version 0.7.0 alpha: The Michael Event
+
+- From March 30 to April 2, New Zealand time (the same moment for everyone), the menu has a second game: Bibirble in reverse. You're given the reference and write out the verse in 7 tries, one box per word (`src/MichaelEvent.h/cpp`, `src/MichaelScreen.h/cpp`).
+- Every word gets a colour: brown is the right word in the right place, tan is in the verse somewhere else, black isn't in it. Brown words stay filled in. Capitals and punctuation don't matter.
+- A new verse each day, and it can be any verse in the Bible, long or short. Mature verses only come up in R18 mode, like the other games.
+- It has its own keyboard, the Bible keyboard. The letters were placed by a search over every letter pair in the World English Bible for the least thumb travel (about 35% less than QWERTY), so it's the same for both games.
+- It joins in with Lent: the app wears Lent's red for all four days, even in a year when Easter has already been (`Theme::LookNow()`).
+- Leaving doesn't lose your guesses, and the end shows the verse, your score out of 100 and a spoiler-free Share button. The Daily is untouched, so you can play both.
+- The score sum moved to `ScoreOutOf100()` in `src/GuessColor.h`, so both games share it.

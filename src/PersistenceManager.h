@@ -50,6 +50,10 @@ public:
     const nlohmann::json& GetStory() const { return m_story; }
     void SetStory(const nlohmann::json& story);
 
+    // The Michael Event's game (MichaelGame::ToJson), saved under "michaelEvent".
+    const nlohmann::json& GetMichael() const { return m_michael; }
+    void SetMichael(const nlohmann::json& game);
+
 private:
     std::string ResolveFilePath() const;
 
@@ -60,6 +64,7 @@ private:
     bool m_hasLastSeed = false;
     int64_t m_lastSeed = 0;
     nlohmann::json m_story;
+    nlohmann::json m_michael;
     std::string m_bibleVersion;
     bool m_seenColourGuide = false;
     bool m_checkForUpdates = true;

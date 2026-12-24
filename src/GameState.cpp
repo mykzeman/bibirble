@@ -7,7 +7,6 @@
 
 #include "SeededRandom.h"
 
-namespace {
 const char* EmojiFor(GuessColor color) {
     switch (color) {
         // Brown, tan and black. There's no tan square emoji, so tan uses the
@@ -18,7 +17,6 @@ const char* EmojiFor(GuessColor color) {
         default:                 return "\xE2\xAC\x9B";      // ⬛
     }
 }
-}  // namespace
 
 void GameState::Reset(GameMode newMode, int64_t newSeed, bool newHardMode, bool newBookHints, const Verse& verse,
                       Season newSeason) {
@@ -91,19 +89,12 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
 }
 
 int GameState::Score() const {
-    int squares = 0;
-    int halves = 0;  // brown = 2 halves, tan = 1, so it stays in whole numbers
-    auto count = [&](GuessColor color) {
-        ++squares;
-        if (color == GuessColor::Green) halves += 2;
-        else if (color == GuessColor::Yellow) halves += 1;
-    };
+    std::vector<GuessColor> squares;
     for (const auto& record : history) {
-        count(record.bookColor);
-        for (GuessColor color : record.digitColors) count(color);
+        squares.push_back(record.bookColor);
+        squares.insert(squares.end(), record.digitColors.begin(), record.digitColors.end());
     }
-    if (squares == 0) return 0;
-    return (100 * halves + squares) / (2 * squares);  // rounds half up
+    return ScoreOutOf100(squares);
 }
 
 std::string GameState::BuildShareText(const std::string& versionName) const {

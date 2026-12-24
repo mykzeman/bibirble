@@ -4,6 +4,8 @@
 #include "BibleData.h"
 #include "GameRow.h"
 #include "GameState.h"
+#include "MichaelEvent.h"
+#include "MichaelScreen.h"
 #include "PersistenceManager.h"
 #include "SettingsScreen.h"
 #include "StartScreen.h"
@@ -71,6 +73,9 @@ private:
     void OnPlayRandom();
     void OnViewSetSeed();
 
+    // The Michael Event: opens today's puzzle, or carries on with it.
+    void OnOpenMichael();
+
     // Story Mode (docs/STORY_MODE.md)
     void OnOpenStory();
     void ShowStoryMap();
@@ -132,6 +137,8 @@ private:
     StartScreen* m_startScreen;
     SettingsScreen* m_settingsScreen;
     StoryMapScreen* m_storyMapScreen;
+    MichaelScreen* m_michaelScreen;
+    MichaelGame m_michael;
     StoryScreen* m_storyScreen;  // story text + fill-in-the-blank puzzles, full screen
     wxPanel* m_gamePanel;
 

@@ -2,7 +2,10 @@
 
 #include <wx/colour.h>
 
+#include <ctime>
+
 #include "GuessColor.h"
+#include "MichaelEvent.h"
 #include "SeededRandom.h"
 
 // App colours. All through December they switch to a Christmas look like the
@@ -18,6 +21,16 @@ inline Season SeasonNow() {
     return season;
 }
 
+// The season whose look the app wears: the Michael Event joins in with Lent by
+// wearing its look, even in a year when Easter has already been.
+inline Season LookNow() {
+    static const Season look = [] {
+        int year;
+        return SeasonNow() == Season::None && MichaelDay(std::time(nullptr), year) ? Season::Lent : SeasonNow();
+    }();
+    return look;
+}
+
 // Story Mode keeps the usual look all year. BibirbleWindow::ApplyTheme()
 // switches this as the player goes in and out of Story Mode.
 inline bool& StoryLook() {
@@ -27,10 +40,10 @@ inline bool& StoryLook() {
 
 // Whether the Christmas or Lent look is showing right now.
 inline bool Christmas() {
-    return SeasonNow() == Season::Christmas && !StoryLook();
+    return LookNow() == Season::Christmas && !StoryLook();
 }
 inline bool Lent() {
-    return SeasonNow() == Season::Lent && !StoryLook();
+    return LookNow() == Season::Lent && !StoryLook();
 }
 
 inline wxColour Background() {

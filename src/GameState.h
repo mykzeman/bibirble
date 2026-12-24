@@ -8,6 +8,9 @@
 #include "GuessColor.h"
 #include "SeededRandom.h"
 
+// The share text's square for a clue: 🟫, 🟨 or ⬛.
+const char* EmojiFor(GuessColor color);
+
 enum class GameMode { Daily, Random, Story };
 
 struct GuessRecord {

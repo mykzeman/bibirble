@@ -67,6 +67,10 @@ set(SOURCES
     src/UsefulVerses.h
     src/ChristmasVerses.h
     src/LentVerses.h
+    src/MichaelEvent.cpp
+    src/MichaelEvent.h
+    src/MichaelScreen.cpp
+    src/MichaelScreen.h
     src/Theme.h
     src/AgeCheck.h
     src/AppVersion.cpp
@@ -183,6 +187,7 @@ endif()
 enable_testing()
 add_executable(story_tests
     tests/story_tests.cpp
+    src/MichaelEvent.cpp
     src/BibleData.cpp
     src/GameState.cpp
     src/SeededRandom.cpp

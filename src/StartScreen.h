@@ -19,6 +19,7 @@ public:
     void SetOnStartRandom(Callback cb) { m_onStartRandom = std::move(cb); }
     void SetOnOpenSettings(Callback cb) { m_onOpenSettings = std::move(cb); }
     void SetOnOpenStory(Callback cb) { m_onOpenStory = std::move(cb); }
+    void SetOnOpenMichael(Callback cb) { m_onOpenMichael = std::move(cb); }
 
 private:
     void SetupUi();
@@ -31,4 +32,5 @@ private:
     Callback m_onStartRandom;
     Callback m_onOpenSettings;
     Callback m_onOpenStory;
+    Callback m_onOpenMichael;
 };

@@ -35,6 +35,7 @@ void PersistenceManager::Load() {
             m_hasLastSeed = true;
         }
         if (data.contains("story")) m_story = data["story"];
+        if (data.contains("michaelEvent")) m_michael = data["michaelEvent"];
         m_bibleVersion = data.value("bibleVersion", "");
         m_seenColourGuide = data.value("seenColourGuide", false);
         m_checkForUpdates = data.value("checkForUpdates", true);
@@ -55,6 +56,7 @@ void PersistenceManager::Save() const {
         data["lastSeed"] = m_lastSeed;
     }
     if (!m_story.is_null()) data["story"] = m_story;
+    if (!m_michael.is_null()) data["michaelEvent"] = m_michael;
     if (!m_bibleVersion.empty()) data["bibleVersion"] = m_bibleVersion;
     if (m_seenColourGuide) data["seenColourGuide"] = true;
     if (!m_checkForUpdates) data["checkForUpdates"] = false;
@@ -84,6 +86,11 @@ void PersistenceManager::SetLastSeed(int64_t seed) {
 
 void PersistenceManager::SetStory(const nlohmann::json& story) {
     m_story = story;
+    Save();
+}
+
+void PersistenceManager::SetMichael(const nlohmann::json& game) {
+    m_michael = game;
     Save();
 }
 
