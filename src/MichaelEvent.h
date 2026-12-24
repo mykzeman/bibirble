@@ -24,15 +24,22 @@ int MichaelDay(int64_t utcSeconds, int& year);
 // ones only with allowMature. Returns its index.
 int PickMichaelVerse(const BibleData& web, int year, int day, bool allowMature);
 
-// A word as it's compared: small letters and digits only, so capitals, accents
-// and punctuation never matter.
+// Just a word's letters and digits, small: capitals and accents never matter.
 std::string PlainWord(const std::string& word);
 
-// Splits text into words at spaces and dashes, leaving out bare punctuation.
+// A word with its punctuation, as it's compared for brown. Curly quotes count
+// as straight ones and every dash as -. Marks that aren't on the Bible keyboard
+// (some versions' [brackets]) are left out.
+std::string FullWord(const std::string& word);
+
+// Splits text into words at spaces and after long dashes. Punctuation stays
+// with its word; a mark on its own joins the word before it, or the word after
+// it if it opens something.
 std::vector<std::string> SplitWords(const std::string& text);
 
-// Clues for a guess: right words first, then words that are in the verse
-// somewhere else, each used once. Empty or missing words are black.
+// Clues for a guess. Brown first: the right word in the right place, punctuation
+// and all. Then tan: words that are in the verse somewhere else, or whose
+// punctuation is off, each used once. Empty or missing words are black.
 std::vector<GuessColor> ScoreWords(const std::vector<std::string>& guess, const std::vector<std::string>& answer);
 
 // One day's game.

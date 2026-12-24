@@ -442,3 +442,9 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - It joins in with Lent: the app wears Lent's red for all four days, even in a year when Easter has already been (`Theme::LookNow()`).
 - Leaving doesn't lose your guesses, and the end shows the verse, your score out of 100 and a spoiler-free Share button. The Daily is untouched, so you can play both.
 - The score sum moved to `ScoreOutOf100()` in `src/GuessColor.h`, so both games share it.
+
+## Version 0.7.0 alpha: Punctuation in the Michael Event
+
+- Punctuation counts now. A word is only brown with its punctuation right; the right word with the wrong punctuation is tan, and stays in its box ready to be fixed. Capitals still don't matter.
+- The Bible keyboard has a punctuation row, with the commonest marks under the thumbs, and brackets beside Next word.
+- Curly and straight quotes are the same, and so are long and short dashes (`FullWord()` in `src/MichaelEvent.cpp`). Editors' square brackets in a few versions don't have to be typed.

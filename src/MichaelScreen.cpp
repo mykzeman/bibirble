@@ -12,9 +12,9 @@ namespace {
 // The Bible keyboard: made for typing the Bible with two thumbs. The letters
 // were placed by a search over every letter pair in the World English Bible
 // for the least thumb travel, so the busiest ones are in the middle and common
-// pairs like T-H swap thumbs. The same as BIBLE_KEYS in Bibirble-web's
-// michael.js.
-const char* const kBibleKeys[] = {"JDLFVZIGX", "CNHRYAEOQ", "KWSMBPTU"};
+// pairs like T-H swap thumbs. Then the punctuation, with the commonest marks
+// under the thumbs. The same as BIBLE_KEYS in Bibirble-web's michael.js.
+const char* const kBibleKeys[] = {"JDLFVZIGX", "CNHRYAEOQ", "KWSMBPTU", ":.,;-!\"'?"};
 
 wxFont Font(int size, bool bold = false) {
     return wxFont(size, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, bold ? wxFONTWEIGHT_BOLD : wxFONTWEIGHT_NORMAL);
@@ -57,7 +57,7 @@ void MichaelScreen::BuildKeyboard() {
         wxButton* btn = AccentButton(m_keyboard, key, key.Length() > 1 ? 12 : 15);
         btn->SetMinSize(wxSize(24, 44));
         btn->Bind(wxEVT_BUTTON, [this, key](wxCommandEvent&) { OnKey(key); });
-        row->Add(btn, 1, wxALL, 2);
+        row->Add(btn, key.Length() > 3 ? 4 : 1, wxALL, 2);
     };
     for (const char* letters : kBibleKeys) {
         wxBoxSizer* row = new wxBoxSizer(wxHORIZONTAL);
@@ -66,6 +66,8 @@ void MichaelScreen::BuildKeyboard() {
         rows->Add(row, 0, wxEXPAND);
     }
     wxBoxSizer* last = new wxBoxSizer(wxHORIZONTAL);
+    addKey(last, "(");
+    addKey(last, ")");
     addKey(last, "Next word");
     addKey(last, "Submit");
     rows->Add(last, 0, wxEXPAND);
@@ -101,7 +103,8 @@ void MichaelScreen::Rebuild() {
     if (!m_notice.IsEmpty()) text(m_notice, 10, false);
     if (m_game->guesses.empty()) {
         text("Write out this verse, one word in each box. Brown: right word, right place. Tan: in the verse, "
-             "somewhere else. Black: not in the verse. Capitals and punctuation don't matter.", 10, false);
+             "but somewhere else or its punctuation is off. Black: not in the verse. Punctuation counts, capitals "
+             "don't.", 10, false);
     }
 
     for (size_t g = 0; g < m_game->guesses.size(); ++g) {
@@ -147,8 +150,15 @@ void MichaelScreen::Rebuild() {
                                              wxTE_PROCESS_ENTER | wxTE_CENTRE);
             box->SetFont(Font(12));
             // About as wide as the word, a small clue to its length.
-            const int letters = std::max<int>(3, (int)PlainWord(m_game->answer[i]).size());
+            const int letters = std::max<int>(3, (int)FullWord(m_game->answer[i]).size());
             box->SetMinSize(wxSize(box->GetCharWidth() * letters + FromDIP(28), -1));
+            // The right word with its punctuation off stays, ready to be fixed.
+            const std::string last = m_game->guesses.empty() ? "" : m_game->guesses.back()[i];
+            if (!last.empty() && PlainWord(last) == PlainWord(m_game->answer[i])) {
+                box->ChangeValue(wxString::FromUTF8(last));
+                box->SetBackgroundColour(Theme::ClueColour(GuessColor::Yellow));
+                box->SetForegroundColour(Theme::ClueTextColour(GuessColor::Yellow));
+            }
             // A word that was right in an earlier try stays filled in.
             for (size_t g = 0; g < m_game->guesses.size(); ++g) {
                 if (m_game->Clues(g)[i] != GuessColor::Green) continue;
@@ -187,6 +197,7 @@ void MichaelScreen::Rebuild() {
             if (m_boxes[i]->IsEditable()) {
                 m_focused = i;
                 m_boxes[i]->SetFocus();
+                m_boxes[i]->SetInsertionPointEnd();
                 break;
             }
         }

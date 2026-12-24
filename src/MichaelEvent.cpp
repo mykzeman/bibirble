@@ -44,7 +44,11 @@ int PickMichaelVerse(const BibleData& web, int year, int day, bool allowMature) 
     return web.pickByKey(HashStringToInt(key), web.getCandidateIndices(false, allowMature));
 }
 
-std::string PlainWord(const std::string& word) {
+namespace {
+// Small letters, with accents and joined letters spelled out. Other characters
+// outside ASCII are kept, one by one, through other(character).
+template <typename Other>
+std::string FoldWord(const std::string& word, Other other) {
     static const std::map<std::string, std::string> plain = {
         {"\xC3\xA6", "ae"}, {"\xC3\x86", "ae"}, {"\xC5\x93", "oe"}, {"\xC5\x92", "oe"},  // æ Æ œ Œ
         {"\xEF\xAC\x81", "fi"}, {"\xEF\xAC\x82", "fl"},                                  // ﬁ ﬂ
@@ -55,38 +59,82 @@ std::string PlainWord(const std::string& word) {
     for (size_t i = 0; i < word.size();) {
         const unsigned char c = static_cast<unsigned char>(word[i]);
         const size_t length = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
-        if (length > 1) {
-            auto it = plain.find(word.substr(i, length));
-            if (it != plain.end()) out += it->second;
+        const std::string character = word.substr(i, length);
+        auto it = plain.find(character);
+        if (it != plain.end()) {
+            out += it->second;
         } else if (c >= 'A' && c <= 'Z') {
             out += static_cast<char>(c - 'A' + 'a');
         } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
             out += static_cast<char>(c);
+        } else {
+            out += other(character);
         }
         i += length;
     }
     return out;
 }
 
+const char* const kOpenQuote = "\xE2\x80\x9C";    // “
+const char* const kCloseQuote = "\xE2\x80\x9D";   // ”
+const char* const kOpenSingle = "\xE2\x80\x98";   // ‘
+const char* const kCloseSingle = "\xE2\x80\x99";  // ’
+const char* const kEnDash = "\xE2\x80\x93";       // –
+const char* const kEmDash = "\xE2\x80\x94";       // —
+
+// The length of the long dash at i (–, — or two or more hyphens), or 0.
+size_t LongDash(const std::string& text, size_t i) {
+    if (text.compare(i, 3, kEnDash) == 0 || text.compare(i, 3, kEmDash) == 0) return 3;
+    size_t end = i;
+    while (end < text.size() && text[end] == '-') ++end;
+    return end - i >= 2 ? end - i : 0;
+}
+}  // namespace
+
+std::string PlainWord(const std::string& word) {
+    return FoldWord(word, [](const std::string&) { return std::string(); });
+}
+
+std::string FullWord(const std::string& word) {
+    std::string dashed;
+    for (size_t i = 0; i < word.size();) {
+        const size_t dash = LongDash(word, i);
+        dashed += dash ? '-' : word[i];
+        i += dash ? dash : 1;
+    }
+    return FoldWord(dashed, [](const std::string& c) -> std::string {
+        if (c == kOpenQuote || c == kCloseQuote) return "\"";
+        if (c == kOpenSingle || c == kCloseSingle || c == "`") return "'";
+        return c.size() == 1 && std::string(",.;:?!\"'()-").find(c) != std::string::npos ? c : "";
+    });
+}
+
 std::vector<std::string> SplitWords(const std::string& text) {
     std::vector<std::string> words;
-    std::string word;
+    std::string token, before;
     auto finish = [&]() {
-        if (!PlainWord(word).empty()) words.push_back(word);
-        word.clear();
-    };
-    for (size_t i = 0; i < text.size(); ++i) {
-        const char c = text[i];
-        if (c == ' ' || (c >= '\t' && c <= '\r')) {
-            finish();
-        } else if (text.compare(i, 2, "--") == 0) {
-            finish();
-            i += 1;
-        } else if (text.compare(i, 3, "\xE2\x80\x93") == 0 || text.compare(i, 3, "\xE2\x80\x94") == 0) {  // – —
-            finish();
-            i += 2;
+        const bool opens = token.find(kOpenQuote) != std::string::npos ||
+                           token.find(kOpenSingle) != std::string::npos || token.find('(') != std::string::npos;
+        if (!PlainWord(token).empty()) {
+            words.push_back(before + token);
+            before.clear();
+        } else if (!words.empty() && before.empty() && !opens) {
+            words.back() += token;
         } else {
-            word += c;
+            before += token;
+        }
+        token.clear();
+    };
+    for (size_t i = 0; i < text.size();) {
+        if (text[i] == ' ' || (text[i] >= '\t' && text[i] <= '\r')) {
+            finish();
+            ++i;
+        } else if (const size_t dash = LongDash(text, i)) {
+            token += text.substr(i, dash);
+            finish();
+            i += dash;
+        } else {
+            token += text[i++];
         }
     }
     finish();
@@ -99,7 +147,7 @@ std::vector<GuessColor> ScoreWords(const std::vector<std::string>& guess, const 
     for (size_t i = 0; i < answer.size(); ++i) {
         pool.push_back(PlainWord(answer[i]));
         words.push_back(i < guess.size() ? PlainWord(guess[i]) : "");
-        if (words[i] == pool[i]) {
+        if (!words[i].empty() && FullWord(guess[i]) == FullWord(answer[i])) {
             clues[i] = GuessColor::Green;
             pool[i].clear();
         }

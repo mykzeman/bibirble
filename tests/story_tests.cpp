@@ -512,9 +512,16 @@ void TestMichael(const BibleData& bible) {
     CHECK(PlainWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,") == "dont" && PlainWord("C\xC3\xA6sar") == "caesar");
     const auto words = SplitWords("Yes\xE2\x80\x94the LORD -- he is God.");
     CHECK(words.size() == 6 && PlainWord(words[1]) == "the" && PlainWord(words[5]) == "god");
+    // Punctuation stays with its word; curly quotes and long dashes count as plain ones.
+    CHECK(FullWord(words[0]) == "yes-" && FullWord(words[2]) == "lord-" && FullWord(words[5]) == "god.");
+    CHECK(FullWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,\xE2\x80\x9D") == "\"don't,\"" && FullWord("[is]") == "is");
+    const auto quoted = SplitWords("saying, \xE2\x80\x9C \xE2\x80\x98" "Come.\xE2\x80\x99 \xE2\x80\x9D");
+    CHECK(quoted.size() == 2 && FullWord(quoted[1]) == "\"'come.'\"");
     const GuessColor B = GuessColor::Green, T = GuessColor::Yellow, X = GuessColor::Gray;
     CHECK((ScoreWords({"JESUS", "", "wept"}, {"Jesus", "wept."}) == std::vector<GuessColor>{B, X}));
     CHECK((ScoreWords({"the", "the", "god"}, {"The", "God", "of"}) == std::vector<GuessColor>{B, X, T}));
+
+    CHECK((ScoreWords({"jesus", "wept"}, {"Jesus", "wept."}) == std::vector<GuessColor>{B, T}));
 
     MichaelGame game;
     game.answer = {"God", "is", "love."};
@@ -522,7 +529,7 @@ void TestMichael(const BibleData& bible) {
     game.versionShort = "WEB";
     game.guesses = {{"love", "is", ""}};
     CHECK(!game.Over() && game.Score() == 50);
-    game.guesses.push_back({"god", "is", "love"});
+    game.guesses.push_back({"god", "is", "love."});
     CHECK(game.Won() && game.Over() && game.Score() == 75);
     CHECK(game.ShareText().rfind("Bibirble Michael Event 2027-03-30 WEB 2/7\n\n", 0) == 0);
     CHECK(game.ShareText().find("love") == std::string::npos);
