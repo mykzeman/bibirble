@@ -1,0 +1,56 @@
+# Merges pull request 37 ("End Christmas season on Christmas Day") at midnight
+# on December 31, 2026, New Zealand time (11:00 UTC on December 30), then turns
+# itself off so it never runs again. GitHub can start scheduled runs late, so
+# the later times are backups: a run does nothing once the pull request is
+# merged. It only merges the commit that was checked (9b9a5d1e4e6d27ee89ead5b0241d1fbca775cbd4), so new
+# commits on the pull request stop it.
+name: Merge Christmas change at midnight NZ
+
+on:
+  schedule:
+    - cron: '0 11 30 12 *'
+    - cron: '20 11 30 12 *'
+    - cron: '45 11 30 12 *'
+    - cron: '30 12 30 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - id: merge
+        name: Merge pull request 37
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: '37'
+          SHA: '9b9a5d1e4e6d27ee89ead5b0241d1fbca775cbd4'
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          if [ "$now" -lt "$(date -u -d 2026-12-30T11:00:00Z +%s)" ] || [ "$now" -ge "$(date -u -d 2027-01-01T00:00:00Z +%s)" ]; then
+            echo "Not the night of December 30, 2026 (UTC); nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          merged=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .merged)
+          if [ "$merged" != "true" ]; then
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/merge" -f merge_method=merge -f sha="$SHA"
+            echo "Merged pull request $PR."
+            # A merge made by this workflow does not start other workflows, so
+            # start the release (release.yml) by hand.
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" -f ref=main
+            echo "Started the release."
+          else
+            echo "Pull request $PR is already merged."
+          fi
+
+      - name: Turn this workflow off
+        if: steps.merge.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/merge-christmas-change.yml/disable"
