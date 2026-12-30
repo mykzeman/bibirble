@@ -75,7 +75,7 @@ void StartScreen::SetupUi() {
 
     wxBoxSizer* layout = new wxBoxSizer(wxVERTICAL);
 
-    // December and Lent: a banner for the season, like the web version.
+    // Christmas and Lent: a banner for the season, like the web version.
     if (Theme::SeasonNow() != Season::None) {
         int year, month, day;
         GetTodayLocalDate(year, month, day);
@@ -86,7 +86,7 @@ void StartScreen::SetupUi() {
             Theme::SeasonNow() == Season::Lent ? LentBanner(LentPosition(year, month, day))
             : day == 25
             ? std::string("\xF0\x9F\x8E\x81 Merry Christmas! Jesus is born! Today's Daily is extra special.")
-            : std::string("\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this month is a Christmas verse.")),
+            : std::string("\xF0\x9F\x8E\x84 Merry Christmas! Every Daily this season is a Christmas verse.")),
             wxALIGN_CENTER_HORIZONTAL);
         bannerLayout->Add(bannerText, 0, wxALL | wxEXPAND, 10);
         banner->SetSizer(bannerLayout);
@@ -231,9 +231,10 @@ void StartScreen::SetupUi() {
         "out for hidden prophecy levels.",
         "Daily reset: a new Daily arrives at midnight your time, the same "
         "as the web version.",
-        "Christmas: all through December the app gets festive colours and "
-        "every Daily is a Christmas verse, with Luke 2:11 on Christmas Day. "
-        "Random games can pick Christmas verses too (a December setting).",
+        "Christmas: from December 1 to Christmas Day the app gets festive "
+        "colours and every Daily is a Christmas verse, with Luke 2:11 on "
+        "Christmas Day. Random games can pick Christmas verses too (a "
+        "Christmas setting).",
         "Book names: the book dropdown shows tidy names like 1 Thessalonians "
         "and Song of Solomon.",
     });

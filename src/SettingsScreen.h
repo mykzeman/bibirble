@@ -23,7 +23,7 @@ public:
     bool GetBookHints() const;
     // R18 mode only turns on after a date-of-birth check (18 or older).
     bool GetR18Mode() const;
-    // December and Lent only: Random games pick the season's verses too. (The
+    // Christmas and Lent only: Random games pick the season's verses too. (The
     // Daily always does.)
     bool GetSeasonVerses() const;
     // The picked Bible version's id (BibleVersions.h).

@@ -8,7 +8,7 @@
 #include "MichaelEvent.h"
 #include "SeededRandom.h"
 
-// App colours. All through December they switch to a Christmas look like the
+// App colours. From December 1 to Christmas Day they switch to a Christmas look like the
 // web version: snowy ivory, with Christmas red buttons and keys. In Lent they
 // turn deep blood red, for the blood of the Lamb. The clue colours on the guess boxes never
 // change.

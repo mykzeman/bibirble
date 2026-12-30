@@ -80,8 +80,16 @@ std::string GetTodayLocalDateString() {
 Season CurrentSeason() {
     int year, month, day;
     GetTodayLocalDate(year, month, day);
-    if (month == 12) return Season::Christmas;
+    return SeasonOn(year, month, day);
+}
+
+Season SeasonOn(int year, int month, int day) {
+    if (month == 12 && day <= ChristmasLastDay(year)) return Season::Christmas;
     return LentPosition(year, month, day) != -1 ? Season::Lent : Season::None;
+}
+
+int ChristmasLastDay(int year) {
+    return year == 2026 ? 30 : 25;
 }
 
 // The "anonymous Gregorian" method.

@@ -749,7 +749,7 @@ void BibirbleWindow::StartNewGame(GameMode mode, bool hardMode, const wxString& 
 
 int BibirbleWindow::PickGameVerse(const BibleData& data, GameMode mode, int64_t seed, Season& season,
                                   std::vector<int>& candidates) const {
-    // December and Lent: the Daily is always one of the season's verses;
+    // Christmas and Lent: the Daily is always one of the season's verses;
     // Random games are too while its verses setting is on. Matches the web
     // version.
     season = mode == GameMode::Daily || m_settingsScreen->GetSeasonVerses() ? CurrentSeason() : Season::None;

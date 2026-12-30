@@ -49,9 +49,16 @@ void GetTodayLocalDate(int& year, int& month, int& day);
 // Bibirble-web's scripts/season.js.
 enum class Season { None, Christmas, Lent };
 
-// JS: current() -- all December is Christmas; Ash Wednesday to Easter Sunday
-// is Lent.
+// JS: current() -- December 1 to ChristmasLastDay() is Christmas; Ash
+// Wednesday to Easter Sunday is Lent.
 Season CurrentSeason();
+
+// The season on a given day (month 1-12). CurrentSeason() is today's.
+Season SeasonOn(int year, int month, int day);
+
+// JS: christmasLastDay(year) -- the last day of Christmas season in December:
+// Christmas Day (25), except in 2026, when it ran on to December 30.
+int ChristmasLastDay(int year);
 
 // JS: easterSunday(year) -- Easter Sunday (Western churches).
 void EasterSunday(int year, int& month, int& day);
