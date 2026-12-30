@@ -453,6 +453,15 @@ void TestFullVerse(const BibleData& bible) {
     CHECK(bible.getRevealedText(verse, 6).find("...") != std::string::npos);  // still hidden on the last guess
 }
 
+// Christmas runs from December 1 to Christmas Day (December 30 in 2026).
+void TestSeasons() {
+    CHECK(ChristmasLastDay(2026) == 30 && ChristmasLastDay(2027) == 25);
+    CHECK(SeasonOn(2026, 12, 30) == Season::Christmas && SeasonOn(2026, 12, 31) == Season::None);
+    CHECK(SeasonOn(2027, 12, 1) == Season::Christmas && SeasonOn(2027, 12, 25) == Season::Christmas);
+    CHECK(SeasonOn(2027, 12, 26) == Season::None && SeasonOn(2027, 11, 30) == Season::None);
+    CHECK(SeasonOn(2027, 3, 1) == Season::Lent);
+}
+
 // Lent: Easter's date, the 40 days (Sundays aren't counted), and a verse in
 // the World English Bible for each day.
 void TestLent(const BibleData& bible) {
@@ -553,6 +562,7 @@ int main() {
     TestHardModeAndShare(bible);
     TestScore();
     TestFullVerse(bible);
+    TestSeasons();
     TestLent(bible);
     TestMichael(bible);
     std::printf("%d checks, %d failed\n", g_checks, g_failures);

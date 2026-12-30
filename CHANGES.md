@@ -448,3 +448,10 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - Punctuation counts now. A word is only brown with its punctuation right; the right word with the wrong punctuation is tan, and stays in its box ready to be fixed. Capitals still don't matter.
 - The Bible keyboard has a punctuation row, with the commonest marks under the thumbs, and brackets beside Next word.
 - Curly and straight quotes are the same, and so are long and short dashes (`FullWord()` in `src/MichaelEvent.cpp`). Editors' square brackets in a few versions don't have to be typed.
+
+## Version 0.7.1 alpha: Christmas ends on Christmas Day
+
+- Christmas season (the Christmas verses, the menu banner and the festive colours) used to run all through December. Now it runs from December 1 to Christmas Day, December 25 (`SeasonOn()` and `ChristmasLastDay()` in `src/SeededRandom.cpp`).
+- This year, 2026, it ends on December 30 instead, so it stops after today rather than going back in time.
+- The banner says "this season" in place of "this month", and the Settings and What's New text no longer say December.
+- Bibirble-web has the same change (`christmasLastDay()` in `scripts/season.js`). Tests: `TestSeasons` in `tests/story_tests.cpp`.

@@ -2,8 +2,9 @@
 
 #include "UsefulVerses.h"  // UsefulVerseRef
 
-// Christmas month: all through December the Daily is a Christmas verse, and
-// Random games can be too (the "Christmas verses" setting).
+// Christmas season: from December 1 to Christmas Day the Daily is a Christmas
+// verse, and Random games can be too (the "Christmas verses" setting). When it
+// ends: ChristmasLastDay() in SeededRandom.h.
 //
 // Verses about Jesus' birth: the prophecies, the nativity in Matthew and
 // Luke, and what it means (John 1, the gift of God's Son). Bible order.

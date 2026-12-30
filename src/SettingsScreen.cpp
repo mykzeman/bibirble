@@ -62,7 +62,7 @@ void SettingsScreen::SetupUi() {
     versionRow->Add(m_versionChoice, 2, wxALIGN_CENTER_VERTICAL | wxALL, 8);
     cardLayout->Add(versionRow, 0, wxEXPAND);
 
-    // December and Lent only: the season's verses for Random games too.
+    // Christmas and Lent only: the season's verses for Random games too.
     if (Theme::SeasonNow() != Season::None) {
         wxBoxSizer* seasonRow = new wxBoxSizer(wxHORIZONTAL);
         WrappingText* seasonLabel = new WrappingText(card, wxString::FromUTF8(
@@ -70,7 +70,7 @@ void SettingsScreen::SetupUi() {
             ? "\xE2\x9C\x9D\xEF\xB8\x8E Lent verses (Random games pick Lent verses too; "
               "the Daily is always one until Easter)"
             : "\xF0\x9F\x8E\x84 Christmas verses (Random games pick Christmas verses too; "
-              "December's Daily is always one)"));
+              "the Daily is always one at Christmas)"));
         seasonRow->Add(seasonLabel, 1, wxALIGN_CENTER_VERTICAL | wxALL, 8);
         m_seasonCheck = new wxCheckBox(card, wxID_ANY, "");
         m_seasonCheck->SetValue(true);
