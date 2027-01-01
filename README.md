@@ -249,7 +249,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   (`src/LentVerses.h`, `LentPosition()` in `src/SeededRandom.cpp`)
 - **The Michael Event**: from March 30 to April 2, New Zealand time, the menu has Bibirble in reverse. You get the
   reference and write out the verse in 7 tries, and every word turns brown, tan or black. Punctuation counts: the
-  right word with the wrong punctuation is tan. It can be any verse in the Bible, but March 31 is always 1 Corinthians 13:13. It has its own keyboard, with the letters placed for the least thumb travel over the whole Bible, and it
+  right word with the wrong punctuation is tan. It can be any verse in the Bible, but March 31 is always a verse from 1 Corinthians 13. It has its own keyboard, with the letters placed for the least thumb travel over the whole Bible, and it
   wears Lent's red. Leaving keeps your guesses. (`src/MichaelEvent.cpp`, `src/MichaelScreen.cpp`)
 - **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version, guesses and score, copied to
   the clipboard (the same text as the web version). It ends with a link to play on bibirble.app (a Random

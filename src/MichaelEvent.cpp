@@ -40,12 +40,17 @@ int MichaelDay(int64_t utcSeconds, int& year) {
 }
 
 int PickMichaelVerse(const BibleData& web, int year, int day, bool allowMature) {
-    if (day == 2) {  // March 31: the love chapter
-        const int love = web.findStdRef("1corinthians", 13, 13);
-        if (love >= 0) return love;
-    }
     const std::string key = "michael " + std::to_string(year) + "-" + std::to_string(day);
-    return web.pickByKey(HashStringToInt(key), web.getCandidateIndices(false, allowMature));
+    std::vector<int> candidates = web.getCandidateIndices(false, allowMature);
+    if (day == 2) {  // March 31: the love chapter
+        std::vector<int> love;
+        for (int i : candidates) {
+            const Verse v = web.getVerseAtIndex(i);
+            if (v.hasStdRef && v.book == "1corinthians" && v.stdChapter == 13) love.push_back(i);
+        }
+        if (!love.empty()) candidates = love;
+    }
+    return web.pickByKey(HashStringToInt(key), candidates);
 }
 
 namespace {

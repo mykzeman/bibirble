@@ -486,3 +486,7 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - The score no longer gives points for finding numbers, since the game isn't about narrowing down the digits. A first-try win is 100%, every wrong guess costs 10%, and running out of guesses is 0% (`ScorePercent()` in `src/GuessColor.h`).
 - The share text says "Can you find this verse?" instead of "Could you beat this score?", since the game isn't a competition. The Michael Event's says "Can you write out this verse?".
 - Bibirble-web has the same changes (`scripts/chapter.js`, `calcScore()` in `scripts/submit.js`). Tests: `TestScore` and `TestChapter` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: Any verse of the love chapter on March 31
+
+- The Michael Event's verse on March 31 can now be any verse of 1 Corinthians 13, not just 13:13. Each year picks one, the same for everyone (`PickMichaelVerse()` in `src/MichaelEvent.cpp`, `pickMichaelVerse()` in Bibirble-web's `scripts/michael.js`). Tests: `TestMichael` in `tests/story_tests.cpp`.

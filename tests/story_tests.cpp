@@ -528,9 +528,15 @@ void TestMichael(const BibleData& bible) {
             picks.insert(i);
         }
     }
-    CHECK(picks.size() > 147);  // spread over the whole Bible, except March 31
-    CHECK(PickMichaelVerse(bible, 2027, 2, false) == bible.findStdRef("1corinthians", 13, 13));
-    CHECK(PickMichaelVerse(bible, 2040, 2, true) == bible.findStdRef("1corinthians", 13, 13));
+    CHECK(picks.size() > 155);  // spread over the whole Bible, except March 31
+    // March 31 is always from 1 Corinthians 13, and every verse gets its turn.
+    std::set<int> love;
+    for (int y = 2027; y < 2127; ++y) {
+        const Verse v = bible.getVerseAtIndex(PickMichaelVerse(bible, y, 2, y % 2 == 0));
+        CHECK(v.book == "1corinthians" && v.chapter == 13);
+        love.insert(v.verse);
+    }
+    CHECK(love.size() == 13);
 
     CHECK(PlainWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,") == "dont" && PlainWord("C\xC3\xA6sar") == "caesar");
     const auto words = SplitWords("Yes\xE2\x80\x94the LORD -- he is God.");
