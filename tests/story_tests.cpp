@@ -419,42 +419,50 @@ void TestHardModeAndShare(const BibleData& bible) {
     CHECK(hard.ShareLink() == "https://bibirble.app/?seed=42&useful=1");
 }
 
-// The score out of 100: (brown + tan / 2) / squares played.
+// The score: 10% off for every wrong guess, up to 9% back for finding the
+// different numbers and the book early. The verse is Hosea 11:9 (1, 1, 0, 9).
 void TestScore() {
     const GuessColor B = GuessColor::Green, T = GuessColor::Yellow, X = GuessColor::Gray;
-    auto row = [](GuessColor book, std::vector<GuessColor> digits) {
+    auto row = [](GuessColor book, std::vector<std::string> digits, std::vector<GuessColor> colors) {
         GuessRecord r;
         r.bookColor = book;
-        r.digitColors = std::move(digits);
+        r.digitGuesses = std::move(digits);
+        r.digitColors = std::move(colors);
         return r;
     };
+    const GuessRecord right = row(B, {"1", "1", "0", "9"}, {B, B, B, B});
+    const GuessRecord miss = row(X, {"2", "3", "4", "5"}, {X, X, X, X});
+    const GuessRecord close = row(B, {"2", "1", "0", "9"}, {X, B, B, B});  // every number, but not the second 1
     GameState state;
     CHECK(state.Score() == 0);  // nothing played yet
-    state.history = {row(B, {B, B, B, B})};
+    state.history = {right};
     CHECK(state.Score() == 100);  // first-try win
-    state.history = {row(X, {X, X, X, X})};
-    CHECK(state.Score() == 0);
-    state.history = {row(T, {T, T, T, T})};
+    state.history = {close};
     CHECK(state.Score() == 0);  // not won, so no points
-    state.history = {row(T, {X, B, T, X}), row(B, {B, B, B, B})};
-    CHECK(state.Score() == 94);  // 90 + 9 * 2 / 5
-    CHECK(state.BuildShareText("WEB").find("\nScore: 94/100\n") != std::string::npos);
-    state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X}), row(B, {B, B, B, B})};
-    CHECK(state.Score() == 70);  // three wrong guesses
+    state.history = {row(T, {"5", "1", "3", "8"}, {X, B, X, X}), right};
+    CHECK(state.Score() == 93);  // the 1 and half the book, of 4 things: 90 + 9 * 1.5 / 4
+    CHECK(state.BuildShareText("WEB").find("\nScore: 93%\n") != std::string::npos);
+    state.history = {row(X, {"1", "1", "3", "8"}, {B, B, X, X}), right};
+    CHECK(state.Score() == 92);  // 1 counts once
+    state.history = {row(X, {"0", "3", "3", "8"}, {T, X, X, X}), row(X, {"2", "3", "0", "8"}, {X, X, B, X}), right};
+    CHECK(state.Score() == 82);  // tan, then brown: 80 + 9 * 1.5 / 8
+    state.history = {close, miss, right};
+    CHECK(state.Score() == 89);  // found early
+    state.history = {miss, close, right};
+    CHECK(state.Score() == 85);  // found late
     // Even the closest misses score less than a win with one guess fewer.
-    const GuessRecord miss = row(X, {X, X, X, X}), close = row(B, {B, B, B, X}), right = row(B, {B, B, B, B});
     for (int wrong = 1; wrong < 7; ++wrong) {
         state.history.assign(wrong, close);
         state.history.push_back(right);
         const int best = state.Score();
-        CHECK(best == 107 - 10 * wrong);
+        CHECK(best == 109 - 10 * wrong);
         state.history.assign(wrong - 1, miss);
         state.history.push_back(right);
         CHECK(state.Score() == 110 - 10 * wrong && state.Score() > best);
     }
-    state.history.assign(7, row(B, {B, B, B, X}));
+    state.history.assign(7, close);
     CHECK(state.Score() == 0);  // out of guesses, however close
-    CHECK(state.BuildShareText("WEB").find("\nScore: 0/100\n") != std::string::npos);
+    CHECK(state.BuildShareText("WEB").find("\nScore: 0%\n") != std::string::npos);
 }
 
 // A finished game shows the whole verse, even when its words don't split

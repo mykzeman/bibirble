@@ -467,3 +467,10 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - A win in 3 guesses could score only 53, because every square of every guess was averaged. Now a first-try win is 100 and every wrong guess costs 10, and the brown and tan squares in the wrong guesses win back up to 9 (`ScoreOutOf100()` in `src/GuessColor.h`). That same game now scores 83.
 - A win in fewer guesses always beats one in more. A win on the last guess still gets at least 40, and running out of guesses is 0.
 - It goes for the Daily, Random games and the Michael Event. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: The score is a percentage of the numbers you found
+
+- The score shows as a percentage (83% instead of 83/100) in the end message, under the verse and in the share text.
+- The up to 9% won back after wrong guesses now comes from the verse's different numbers and its book, instead of every square. Each number counts once, so the second 1 in Hosea 11:09 adds nothing, and tan counts half (`ScorePercent()` in `src/GuessColor.h`, which replaces `ScoreOutOf100()`).
+- Finding a number early is worth more than finding it late. Every wrong guess still costs 10%, so fewer guesses always scores more.
+- The Michael Event counts the verse's different words the same way. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.

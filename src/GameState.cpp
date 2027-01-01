@@ -89,12 +89,14 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
 }
 
 int GameState::Score() const {
-    std::vector<std::vector<GuessColor>> rows;
+    std::vector<std::vector<ScoreSquare>> rows;
     for (const auto& record : history) {
-        rows.push_back({record.bookColor});
-        rows.back().insert(rows.back().end(), record.digitColors.begin(), record.digitColors.end());
+        rows.push_back({{"book", record.bookColor}});
+        for (size_t i = 0; i < record.digitColors.size(); ++i) {
+            rows.back().push_back({record.digitGuesses[i], record.digitColors[i]});
+        }
     }
-    return ScoreOutOf100(rows);
+    return ScorePercent(rows);
 }
 
 std::string GameState::BuildShareText(const std::string& versionName) const {
@@ -119,7 +121,7 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
-    out << "\nScore: " << Score() << "/100\n";
+    out << "\nScore: " << Score() << "%\n";
     out << "Could you beat this score?\n";
     out << "Play: " << ShareLink() << "\n";
     out << "Download: " << kDownloadUrl;

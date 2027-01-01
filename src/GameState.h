@@ -56,14 +56,14 @@ public:
     // its traditional author ("Moses", "Paul"), like the web version.
     std::string BookGroup(const std::string& book, const BibleData& data) const;
 
-    // The score out of 100 (ScoreOutOf100() in GuessColor.h): 10 off for every
-    // wrong guess, up to 9 back for their brown and tan squares, and 0 if the
-    // game isn't won.
+    // The score as a percentage (ScorePercent() in GuessColor.h): 10 off for
+    // every wrong guess, up to 9 back for finding the verse's different numbers
+    // and book early, and 0 if the game isn't won.
     int Score() const;
 
     // Spoiler-free share text, the same as the web version's: a title line
     // ("Bibirble Daily 2026-11-21 WEB 4/7*"), the Wordle-style emoji grid
-    // (🟫/🟨/⬛) for the rows played, the score out of 100, a challenge, a link to play it on
+    // (🟫/🟨/⬛) for the rows played, the score, a challenge, a link to play it on
     // bibirble.app (ShareLink()) and a link to download the desktop game
     // (kDownloadUrl). No answer.
     // Immune to the web's gray/grey emoji-key mismatch since there is only

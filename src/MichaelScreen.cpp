@@ -127,9 +127,9 @@ void MichaelScreen::Rebuild() {
 
     if (over) {
         text(m_game->Won()
-                 ? wxString::Format("You wrote it! %d/%d. Score: %d/100", (int)m_game->guesses.size(),
+                 ? wxString::Format("You wrote it! %d/%d. Score: %d%%", (int)m_game->guesses.size(),
                                     MichaelGame::kTries, m_game->Score())
-                 : wxString::Format("Out of tries. Keep that one in your heart for next time! Score: %d/100",
+                 : wxString::Format("Out of tries. Keep that one in your heart for next time! Score: %d%%",
                                     m_game->Score()), 12, true);
         text(wxString::FromUTF8(m_game->text), 13, false);
         wxButton* share = AccentButton(m_page, "Share", 14);

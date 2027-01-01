@@ -187,8 +187,8 @@ void StartScreen::SetupUi() {
         "made for the Bible.",
         "Lent: from Ash Wednesday to Easter the app turns deep red, like "
         "the blood of the Lamb, and the Dailies walk through 40 days of verses to the empty tomb.",
-        "Score: every Daily and Random game now ends with a score out of 100. "
-        "Every wrong guess costs 10, and close ones win a little back.",
+        "Score: every Daily and Random game now ends with a percentage. "
+        "Every wrong guess costs 10%, and finding the numbers early wins some back.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "
         "it, zoom with the + and - buttons, the mouse wheel or a pinch, or "
         "slide it with the arrow pad. Tap a place and its levels open in a "
