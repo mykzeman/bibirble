@@ -455,3 +455,43 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - This year, 2026, it ends on December 30 instead, so it stops after today rather than going back in time.
 - The banner says "this season" in place of "this month", and the Settings and What's New text no longer say December.
 - Bibirble-web has the same change (`christmasLastDay()` in `scripts/season.js`). Tests: `TestSeasons` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: No points for a loss, and love on March 31
+
+- Running out of guesses now scores 0. Before, a lost game still got points for its brown and tan squares. This goes for the Daily, Random games and the Michael Event, in the end message, under the verse and in the share text (`ScoreOutOf100()` in `src/GuessColor.h`). A win scores the same as before.
+- The Michael Event's verse on March 31 is always 1 Corinthians 13:13, from the love chapter (`PickMichaelVerse()` in `src/MichaelEvent.cpp`). The other three days still get any verse in the Bible.
+- Bibirble-web has the same changes (`calcScore()` in `scripts/submit.js`, `pickMichaelVerse()` in `scripts/michael.js`). Tests: `TestScore` and `TestMichael` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: Fewer guesses, more points
+
+- A win in 3 guesses could score only 53, because every square of every guess was averaged. Now a first-try win is 100 and every wrong guess costs 10, and the brown and tan squares in the wrong guesses win back up to 9 (`ScoreOutOf100()` in `src/GuessColor.h`). That same game now scores 83.
+- A win in fewer guesses always beats one in more. A win on the last guess still gets at least 40, and running out of guesses is 0.
+- It goes for the Daily, Random games and the Michael Event. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: The score is a percentage of the numbers you found
+
+- The score shows as a percentage (83% instead of 83/100) in the end message, under the verse and in the share text.
+- The up to 9% won back after wrong guesses now comes from the verse's different numbers and its book, instead of every square. Each number counts once, so the second 1 in Hosea 11:09 adds nothing, and tan counts half (`ScorePercent()` in `src/GuessColor.h`, which replaces `ScoreOutOf100()`).
+- Finding a number early is worth more than finding it late. Every wrong guess still costs 10%, so fewer guesses always scores more.
+- The Michael Event counts the verse's different words the same way. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.
+
+## The game's pillars
+
+- `docs/PILLARS.md` writes down what the game is for: get people to read the Bible, not a competition, and not just narrowing down the digits. `README.md` and `AGENTS.md` point to it, so new features get checked against it.
+
+## Version 0.7.2 alpha: Fitting the game to its pillars
+
+- When a Daily, Random or Michael Event game ends, "Read the whole chapter" opens the chapter the verse is from, in the same Bible version, with the verse in bold (`src/ChapterDialog.cpp`, `BibleData::getChapter()`). R18 verses are left out, with a note, unless R18 mode is on.
+- The reader shows every verse, also the ones too short to be puzzles, like "Jesus wept." (John 11:35). `tools/sort.py` puts those in `data/chapter_extras.json`; the puzzles and seeds are the same as before.
+- The score no longer gives points for finding numbers, since the game isn't about narrowing down the digits. A first-try win is 100%, every wrong guess costs 10%, and running out of guesses is 0% (`ScorePercent()` in `src/GuessColor.h`).
+- The share text says "Can you find this verse?" instead of "Could you beat this score?", since the game isn't a competition. The Michael Event's says "Can you write out this verse?".
+- Bibirble-web has the same changes (`scripts/chapter.js`, `calcScore()` in `scripts/submit.js`). Tests: `TestScore` and `TestChapter` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: Any verse of the love chapter on March 31
+
+- The Michael Event's verse on March 31 can now be any verse of 1 Corinthians 13, not just 13:13. Each year picks one, the same for everyone (`PickMichaelVerse()` in `src/MichaelEvent.cpp`, `pickMichaelVerse()` in Bibirble-web's `scripts/michael.js`). Tests: `TestMichael` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: A secret clue to the Michael Event
+
+- "New in this update" no longer says what the Michael Event is. It gives a clue that you solve by reading the Bible: March 30, Revelation 12:7 (Michael), then Habakkuk 2:2 (write). Bibirble-web's What's New has the same clue.
+- The menu still shows the event openly once it starts.

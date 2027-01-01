@@ -32,6 +32,8 @@ extern "C" const char bibirble_story_start[];
 extern "C" const char bibirble_story_end[];
 extern "C" const char bibirble_words_start[];
 extern "C" const char bibirble_words_end[];
+extern "C" const char bibirble_extras_start[];
+extern "C" const char bibirble_extras_end[];
 extern "C" const char bibirble_storyimg_start[];
 extern "C" const char bibirble_storyimg_end[];
 #endif
@@ -166,6 +168,22 @@ bool ReadWordListText(std::string& out) {
     return ReadEmbeddedResource(out, L"WORD_LIST_TXT");
 #elif defined(BIBIRBLE_HAS_INCBIN)
     out.assign(bibirble_words_start, bibirble_words_end);
+    return !out.empty();
+#else
+    return false;
+#endif
+}
+
+bool ReadChapterExtrasText(std::string& out) {
+    if (ReadFirstFile({"data/chapter_extras.json", "../data/chapter_extras.json", "../../data/chapter_extras.json",
+                       "chapter_extras.json"}, out)) {
+        return true;
+    }
+
+#ifdef _WIN32
+    return ReadEmbeddedResource(out, L"CHAPTER_EXTRAS_JSON");
+#elif defined(BIBIRBLE_HAS_INCBIN)
+    out.assign(bibirble_extras_start, bibirble_extras_end);
     return !out.empty();
 #else
     return false;

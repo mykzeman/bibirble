@@ -9,7 +9,7 @@ endif()
 
 # The version: bump it here (and BIBIRBLE_VERSION_LABEL) before tagging a
 # release. The release tag must match: v0.5.0-alpha (see release.yml).
-project(Bibirble VERSION 0.7.1)
+project(Bibirble VERSION 0.7.2)
 set(BIBIRBLE_VERSION_LABEL "alpha")  # "alpha", "alphaview" (alpha preview), "beta", "rc1", or "" for a full release
 
 set(BIBIRBLE_VERSION_NAME "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
@@ -55,6 +55,8 @@ set(SOURCES
     src/BibirbleWindow.h
     src/GameRow.cpp
     src/GameRow.h
+    src/ChapterDialog.cpp
+    src/ChapterDialog.h
     src/ColourGuideDialog.cpp
     src/ColourGuideDialog.h
     src/BibleData.cpp
@@ -132,6 +134,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         "icon|${BIBIRBLE_ICON_FILE}"
         "story|${BIBIRBLE_STORY_FILE}"
         "storyimg|${CMAKE_CURRENT_SOURCE_DIR}/data/story_map.png"
+        "extras|${CMAKE_CURRENT_SOURCE_DIR}/data/chapter_extras.json"
         "words|${BIBIRBLE_WORDS_FILE}")
     set(BIBIRBLE_BLOB_CPP "${CMAKE_CURRENT_BINARY_DIR}/EmbeddedDataBlob.cpp")
     set(BIBIRBLE_BLOB_ASM "")

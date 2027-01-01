@@ -6,6 +6,8 @@ this one, ../Bibirble-web/scripts/bibles/<id>.json.gz plus a plain
 ../Bibirble-web/scripts/bible_sections.json for the World English Bible (the
 default, so it loads on any browser). It also generates the version lists:
 src/BibleVersions.h, bibles/bibles.rc and ../Bibirble-web/scripts/version_list.js.
+Verses too short to be puzzles ("Jesus wept.") go in data/chapter_extras.json and
+../Bibirble-web/scripts/chapter_extras.json, so the chapter reader has whole chapters.
 
 Run from the repo root:  python tools/sort.py
 
@@ -265,11 +267,40 @@ def text_refs(book_verses, web_book):
     return refs
 
 
-def build(version, web_books, web_verses):
+def game_books(version):
+    """A version's books under the names the game plays them by (see GREEK_BOOKS)."""
     books = read_version(version)
     for greek, hebrew in GREEK_BOOKS.items():
         if greek in books and hebrew not in books:
             books[hebrew] = books.pop(greek)
+    return books
+
+
+def chapter_extras(version):
+    """The verses build() leaves out of chapters that have a puzzle, as [book, chapter, verse, text],
+    plus true if it's R18. Only the chapter reader shows them."""
+    extras = []
+    for book, verses in sorted(game_books(version).items()):
+        chapters = {c for (c, v), text in verses.items() if playable(c, v, text)}
+        for (c, v), text in sorted(verses.items()):
+            if text and c in chapters and not playable(c, v, text):
+                extras.append([book, c, v, text] + ([True] if is_mature_text(text) else []))
+    return extras
+
+
+def write_chapter_extras():
+    rows = []
+    for v in VERSIONS:
+        lines = ",\n".join(json.dumps(e, ensure_ascii=False) for e in chapter_extras(v["id"]))
+        rows.append(f'{json.dumps(v["id"])}: [\n{lines}\n]')
+    text = "{\n" + ",\n".join(rows) + "\n}\n"
+    write_if_changed(Path("data/chapter_extras.json"), text)
+    if WEB_SCRIPTS.is_dir():
+        write_if_changed(WEB_SCRIPTS / "chapter_extras.json", text)
+
+
+def build(version, web_books, web_verses):
+    books = game_books(version)
     entries = []
     for book, verses in books.items():
         testament = "Old Testament" if book in OLD_TESTAMENT else "New Testament"
@@ -393,6 +424,7 @@ def main():
             if v["id"] == DEFAULT_VERSION:
                 write_if_changed(WEB_SCRIPTS / "bible_sections.json", text)
         print(f"{v['id']}: {text.count(chr(10)) - 1} verses")
+    write_chapter_extras()
     write_version_lists()
     print(f"wrote {OUT}/, src/BibleVersions.h" + (f" and {WEB_SCRIPTS}/" if WEB_SCRIPTS.is_dir() else ""))
 

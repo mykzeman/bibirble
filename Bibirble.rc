@@ -16,6 +16,9 @@ STORY_MAP_PNG RCDATA "data/story_map.png"
 // public-domain ENABLE list).
 WORD_LIST_TXT RCDATA "data/words.txt"
 
+// Verses too short to be puzzles, for the chapter reader (built by tools/sort.py).
+CHAPTER_EXTRAS_JSON RCDATA "data/chapter_extras.json"
+
 // App icon (same artwork as Bibirble-web's icons/). Explorer shows the icon
 // group whose name sorts first, so "appicon" also beats wx.rc's wxICON_AAA;
 // BibirbleWindow loads it by this name for the title bar and taskbar.

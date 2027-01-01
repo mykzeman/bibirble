@@ -127,11 +127,15 @@ void MichaelScreen::Rebuild() {
 
     if (over) {
         text(m_game->Won()
-                 ? wxString::Format("You wrote it! %d/%d. Score: %d/100", (int)m_game->guesses.size(),
+                 ? wxString::Format("You wrote it! %d/%d. Score: %d%%", (int)m_game->guesses.size(),
                                     MichaelGame::kTries, m_game->Score())
-                 : wxString::Format("Out of tries. Keep that one in your heart for next time! Score: %d/100",
+                 : wxString::Format("Out of tries. Keep that one in your heart for next time! Score: %d%%",
                                     m_game->Score()), 12, true);
         text(wxString::FromUTF8(m_game->text), 13, false);
+        wxButton* chapter = AccentButton(m_page, "Read the whole chapter", 14);
+        chapter->SetMinSize(FromDIP(wxSize(240, 40)));
+        chapter->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { if (m_onReadChapter) m_onReadChapter(); });
+        layout->Add(chapter, 0, wxALIGN_CENTER | wxLEFT | wxRIGHT | wxTOP, 10);
         wxButton* share = AccentButton(m_page, "Share", 14);
         share->SetMinSize(FromDIP(wxSize(160, 40)));
         share->Bind(wxEVT_BUTTON, [this, share](wxCommandEvent&) {

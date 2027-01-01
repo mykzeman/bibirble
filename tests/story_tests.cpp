@@ -412,35 +412,34 @@ void TestHardModeAndShare(const BibleData& bible) {
     const std::string share = hard.BuildShareText("KJV");
     CHECK(share.rfind("Bibirble Random (seed 42) KJV 2/7*", 0) == 0);
     CHECK(share.find("Galatians") == std::string::npos && share.find("5:22") == std::string::npos);
-    CHECK(share.find("Could you beat this score?") != std::string::npos);
+    CHECK(share.find("Can you find this verse?") != std::string::npos);
     CHECK(share.find("Play: https://bibirble.app/?seed=42\n") != std::string::npos);
     CHECK(share.find("Download: https://mykzeman.itch.io/bibirble") != std::string::npos);
     hard.usefulOnly = true;
     CHECK(hard.ShareLink() == "https://bibirble.app/?seed=42&useful=1");
 }
 
-// The score out of 100: (brown + tan / 2) / squares played.
+// The score: 10% off for every wrong guess, and 0% for a loss.
 void TestScore() {
-    const GuessColor B = GuessColor::Green, T = GuessColor::Yellow, X = GuessColor::Gray;
+    const GuessColor B = GuessColor::Green, T = GuessColor::Yellow;
     auto row = [](GuessColor book, std::vector<GuessColor> digits) {
         GuessRecord r;
         r.bookColor = book;
         r.digitColors = std::move(digits);
         return r;
     };
+    const GuessRecord right = row(B, {B, B, B, B}), close = row(T, {B, B, B, B});
     GameState state;
     CHECK(state.Score() == 0);  // nothing played yet
-    state.history = {row(B, {B, B, B, B})};
-    CHECK(state.Score() == 100);  // first-try win
-    state.history = {row(X, {X, X, X, X})};
-    CHECK(state.Score() == 0);
-    state.history = {row(T, {T, T, T, T})};
-    CHECK(state.Score() == 50);
-    state.history = {row(T, {X, B, T, X}), row(B, {B, B, B, B})};
-    CHECK(state.Score() == 70);  // (6 + 1) / 10
-    CHECK(state.BuildShareText("WEB").find("\nScore: 70/100\n") != std::string::npos);
-    state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X})};
-    CHECK(state.Score() == 3);  // 2.5 rounds up
+    for (int wrong = 0; wrong < 7; ++wrong) {
+        state.history.assign(wrong, close);
+        state.history.push_back(right);
+        CHECK(state.Won() && state.Score() == 100 - 10 * wrong);
+    }
+    CHECK(state.BuildShareText("WEB").find("\nScore: 40%\n") != std::string::npos);
+    state.history.assign(7, close);
+    CHECK(!state.Won() && state.Score() == 0);  // out of guesses, however close
+    CHECK(state.BuildShareText("WEB").find("\nScore: 0%\n") != std::string::npos);
 }
 
 // A finished game shows the whole verse, even when its words don't split
@@ -451,6 +450,19 @@ void TestFullVerse(const BibleData& bible) {
     CHECK(bible.getRevealedText(verse, -1) == verse.text);
     CHECK(bible.getRevealedText(verse, 0).rfind("one two ...", 0) == 0);
     CHECK(bible.getRevealedText(verse, 6).find("...") != std::string::npos);  // still hidden on the last guess
+}
+
+// The chapter reader gets every verse of the chapter, in order.
+void TestChapter(const BibleData& bible) {
+    const std::vector<Verse> love = bible.getChapter("1corinthians", 13);
+    CHECK(love.size() == 13);
+    for (size_t i = 0; i < love.size(); ++i) CHECK(love[i].verse == static_cast<int>(i) + 1);
+    CHECK(bible.getChapter("john", 3).size() == 36);
+    // Verses too short to be puzzles are in the reader, but still not puzzles.
+    const std::vector<Verse> lazarus = bible.getChapter("john", 11);
+    CHECK(lazarus.size() == 57 && lazarus[34].verse == 35 && lazarus[34].text == "Jesus wept.");
+    CHECK(bible.findStdRef("john", 11, 35) == -1);
+    CHECK(bible.getChapter("john", 99).empty());
 }
 
 // Christmas runs from December 1 to Christmas Day (December 30 in 2026).
@@ -516,7 +528,15 @@ void TestMichael(const BibleData& bible) {
             picks.insert(i);
         }
     }
-    CHECK(picks.size() > 195);  // spread over the whole Bible
+    CHECK(picks.size() > 155);  // spread over the whole Bible, except March 31
+    // March 31 is always from 1 Corinthians 13, and every verse gets its turn.
+    std::set<int> love;
+    for (int y = 2027; y < 2127; ++y) {
+        const Verse v = bible.getVerseAtIndex(PickMichaelVerse(bible, y, 2, y % 2 == 0));
+        CHECK(v.book == "1corinthians" && v.chapter == 13);
+        love.insert(v.verse);
+    }
+    CHECK(love.size() == 13);
 
     CHECK(PlainWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,") == "dont" && PlainWord("C\xC3\xA6sar") == "caesar");
     const auto words = SplitWords("Yes\xE2\x80\x94the LORD -- he is God.");
@@ -537,11 +557,13 @@ void TestMichael(const BibleData& bible) {
     game.date = "2027-03-30";
     game.versionShort = "WEB";
     game.guesses = {{"love", "is", ""}};
-    CHECK(!game.Over() && game.Score() == 50);
+    CHECK(!game.Over() && game.Score() == 0);
     game.guesses.push_back({"god", "is", "love."});
-    CHECK(game.Won() && game.Over() && game.Score() == 75);
+    CHECK(game.Won() && game.Over() && game.Score() == 90);
     CHECK(game.ShareText().rfind("Bibirble Michael Event 2027-03-30 WEB 2/7\n\n", 0) == 0);
     CHECK(game.ShareText().find("love") == std::string::npos);
+    game.guesses.assign(MichaelGame::kTries, {"god", "is", "love"});
+    CHECK(!game.Won() && game.Over() && game.Score() == 0);  // out of tries
 }
 }  // namespace
 
@@ -562,6 +584,7 @@ int main() {
     TestHardModeAndShare(bible);
     TestScore();
     TestFullVerse(bible);
+    TestChapter(bible);
     TestSeasons();
     TestLent(bible);
     TestMichael(bible);

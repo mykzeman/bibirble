@@ -49,6 +49,9 @@ public:
     Verse getRandomVerse() const;
     Verse getVerseAtIndex(int index) const;
     int getVerseCount() const { return static_cast<int>(m_verses.size()); }
+    // Every verse of a chapter in order, by this version's own numbers (for
+    // ChapterDialog), with the ones too short to be puzzles ("Jesus wept.").
+    std::vector<Verse> getChapter(const std::string& book, int chapter) const;
     bool verseExists(const std::string& book, int chapter, int verse) const;
     // Dataset indices of the curated "Useful verses only" pool (see
     // UsefulVerses.h), in dataset order so a seed maps to the same verse.

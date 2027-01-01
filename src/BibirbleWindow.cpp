@@ -1,5 +1,6 @@
 #include "BibirbleWindow.h"
 #include "AppVersion.h"
+#include "ChapterDialog.h"
 #include "ColourGuideDialog.h"
 #include "Theme.h"
 #include "SeededRandom.h"
@@ -144,6 +145,11 @@ void BibirbleWindow::SetupUi() {
     // The Michael Event
     m_startScreen->SetOnOpenMichael([this]() { OnOpenMichael(); });
     m_michaelScreen = new MichaelScreen(m_centralPanel);
+    m_michaelScreen->SetOnReadChapter([this]() {
+        ChapterDialog reader(this, m_michaelChapter, m_michaelVerse, wxString::FromUTF8(m_michael.versionShort),
+                             AllowMature());
+        reader.ShowModal();
+    });
     m_michaelScreen->SetOnBack([this]() { ShowStartScreen(); });
     m_michaelScreen->SetOnGuess([this]() { m_persistence.SetMichael(m_michael.ToJson()); });
     m_mainLayout->Add(m_michaelScreen, 1, wxEXPAND | wxALL, 5);
@@ -302,21 +308,29 @@ void BibirbleWindow::SetupPostGameControls(wxBoxSizer* parentLayout) {
     // Wraps onto a second line in a narrow window (see StartScreen).
     wxWrapSizer* layout = new wxWrapSizer(wxHORIZONTAL, wxEXTEND_LAST_ON_EACH_LINE);
 
+    wxButton* chapterBtn = new wxButton(m_postGameControls, wxID_ANY, "Read the whole chapter");
     wxButton* mainMenuBtn = new wxButton(m_postGameControls, wxID_ANY, "Main Menu");
     wxButton* playRandomBtn = new wxButton(m_postGameControls, wxID_ANY, "Play Random");
     wxButton* viewSeedBtn = new wxButton(m_postGameControls, wxID_ANY, "View / Set Seed");
 
     wxFont postGameBtnFont(14, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD);
-    for (wxButton* btn : {mainMenuBtn, playRandomBtn, viewSeedBtn}) {
+    for (wxButton* btn : {chapterBtn, mainMenuBtn, playRandomBtn, viewSeedBtn}) {
         btn->SetBackgroundColour(Theme::Accent());
         btn->SetForegroundColour(Theme::AccentText());
         btn->SetFont(postGameBtnFont);
     }
 
+    chapterBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        const Verse& v = m_state.targetVerse;
+        ChapterDialog reader(this, GameData().getChapter(v.book, v.chapter), v.verse,
+                             wxString::FromUTF8(GameData().version().shortName), AllowMature());
+        reader.ShowModal();
+    });
     mainMenuBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnMainMenu(); });
     playRandomBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnPlayRandom(); });
     viewSeedBtn->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { OnViewSetSeed(); });
 
+    layout->Add(chapterBtn, 1, wxEXPAND | wxALL, 4);
     layout->Add(mainMenuBtn, 1, wxEXPAND | wxALL, 4);
     layout->Add(playRandomBtn, 1, wxEXPAND | wxALL, 4);
     layout->Add(viewSeedBtn, 1, wxEXPAND | wxALL, 4);
@@ -598,6 +612,8 @@ void BibirbleWindow::OnOpenMichael() {
         index = web.findStdRef(webVerse.book, webVerse.stdChapter, webVerse.stdVerse);
     }
     const Verse verse = own->getVerseAtIndex(index);
+    m_michaelVerse = verse.verse;
+    m_michaelChapter = own->getChapter(verse.book, verse.chapter);
     static const char* const dates[] = {"-03-30", "-03-31", "-04-01", "-04-02"};
     game.date = std::to_string(year) + dates[day - 1];
     game.versionId = own->version().id;
@@ -849,7 +865,7 @@ void BibirbleWindow::UpdateRevealText() {
                                m_state.targetVerse.chapter, m_state.targetVerse.verse);
         // Story Mode has stars instead of a score.
         if (m_state.mode != GameMode::Story) {
-            text += wxString::Format("\nScore: %d/100", m_state.Score());
+            text += wxString::Format("\nScore: %d%%", m_state.Score());
         }
     } else {
         text = wxString::FromUTF8(GameData().getRevealedText(m_state.targetVerse, m_state.currentStage));
@@ -1063,7 +1079,7 @@ int BibirbleWindow::ProcessTurn() {
     const bool story = m_state.mode == GameMode::Story;
     if (correctCount == 5) {
         if (!story) {
-            wxMessageBox(wxString::Format("You got it correct! Your score: %d/100", m_state.Score()),
+            wxMessageBox(wxString::Format("You got it correct! Your score: %d%%", m_state.Score()),
                          "Winner", wxOK | wxICON_INFORMATION);
         }
         return -1;
@@ -1072,7 +1088,7 @@ int BibirbleWindow::ProcessTurn() {
     } else if (m_state.currentStage + 1 >= (int)m_rows.size()) {
         wxString msg = wxString::Format(
             "You ran out of guesses. The correct answer was %s %d:%d. "
-            "Maybe you should read your Bible to reflect on what you got wrong!\n\nYour score: %d/100",
+            "Maybe you should read your Bible to reflect on what you got wrong!\n\nYour score: %d%%",
             wxString::FromUTF8(BibleData::BookDisplayName(m_state.targetVerse.book)),
             m_state.targetVerse.chapter, m_state.targetVerse.verse, m_state.Score());
         wxMessageBox(msg, "Game Over", wxOK | wxICON_INFORMATION);
