@@ -490,3 +490,8 @@ Settings has a Bible version picker: World English Bible (default), King James V
 ## Version 0.7.2 alpha: Any verse of the love chapter on March 31
 
 - The Michael Event's verse on March 31 can now be any verse of 1 Corinthians 13, not just 13:13. Each year picks one, the same for everyone (`PickMichaelVerse()` in `src/MichaelEvent.cpp`, `pickMichaelVerse()` in Bibirble-web's `scripts/michael.js`). Tests: `TestMichael` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: A secret clue to the Michael Event
+
+- "New in this update" no longer says what the Michael Event is. It gives a clue that you solve by reading the Bible: March 30, Revelation 12:7 (Michael), then Habakkuk 2:2 (write). Bibirble-web's What's New has the same clue.
+- The menu still shows the event openly once it starts.
