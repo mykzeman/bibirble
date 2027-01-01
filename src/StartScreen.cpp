@@ -182,13 +182,15 @@ void StartScreen::SetupUi() {
 
     addHeading("New in this update");
     addItems({
+        "Read the whole chapter: a button after every game opens the chapter "
+        "the verse is from.",
         "Michael Event: Bibirble in reverse, March 30 to April 2 New Zealand "
         "time. You get the reference and write out the verse, on a keyboard "
         "made for the Bible.",
         "Lent: from Ash Wednesday to Easter the app turns deep red, like "
         "the blood of the Lamb, and the Dailies walk through 40 days of verses to the empty tomb.",
         "Score: every Daily and Random game now ends with a percentage. "
-        "Every wrong guess costs 10%, and finding the numbers early wins some back.",
+        "Every wrong guess costs 10%.",
         "Full-screen map: Story Mode's map now fills the whole screen. Drag "
         "it, zoom with the + and - buttons, the mouse wheel or a pinch, or "
         "slide it with the arrow pad. Tap a place and its levels open in a "

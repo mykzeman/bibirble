@@ -55,6 +55,8 @@ set(SOURCES
     src/BibirbleWindow.h
     src/GameRow.cpp
     src/GameRow.h
+    src/ChapterDialog.cpp
+    src/ChapterDialog.h
     src/ColourGuideDialog.cpp
     src/ColourGuideDialog.h
     src/BibleData.cpp
@@ -132,6 +134,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         "icon|${BIBIRBLE_ICON_FILE}"
         "story|${BIBIRBLE_STORY_FILE}"
         "storyimg|${CMAKE_CURRENT_SOURCE_DIR}/data/story_map.png"
+        "extras|${CMAKE_CURRENT_SOURCE_DIR}/data/chapter_extras.json"
         "words|${BIBIRBLE_WORDS_FILE}")
     set(BIBIRBLE_BLOB_CPP "${CMAKE_CURRENT_BINARY_DIR}/EmbeddedDataBlob.cpp")
     set(BIBIRBLE_BLOB_ASM "")

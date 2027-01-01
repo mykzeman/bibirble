@@ -139,6 +139,8 @@ private:
     StoryMapScreen* m_storyMapScreen;
     MichaelScreen* m_michaelScreen;
     MichaelGame m_michael;
+    std::vector<Verse> m_michaelChapter;  // the chapter its verse is from, for the reader
+    int m_michaelVerse = 0;
     StoryScreen* m_storyScreen;  // story text + fill-in-the-blank puzzles, full screen
     wxPanel* m_gamePanel;
 

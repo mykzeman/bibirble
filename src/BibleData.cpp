@@ -151,6 +151,33 @@ std::vector<int> BibleData::getCandidateIndices(bool usefulOnly, bool allowMatur
     return candidates;
 }
 
+std::vector<Verse> BibleData::getChapter(const std::string& book, int chapter) const {
+    std::vector<Verse> verses;
+    for (const auto& v : m_verses) {
+        if (v.book == book && v.chapter == chapter) verses.push_back(v);
+    }
+    std::string text;
+    if (ReadChapterExtrasText(text)) {
+        try {
+            const json all = json::parse(text);
+            for (const json& extra : all.at(m_version->id)) {  // [book, chapter, verse, text, R18]
+                if (extra.at(0) != book || extra.at(1) != chapter) continue;
+                Verse v;
+                v.book = book;
+                v.chapter = chapter;
+                v.verse = extra.at(2).get<int>();
+                v.text = extra.at(3).get<std::string>();
+                v.mature = extra.size() > 4;
+                verses.push_back(v);
+            }
+        } catch (...) {
+            // Unreadable: the chapter still shows its other verses.
+        }
+    }
+    std::stable_sort(verses.begin(), verses.end(), [](const Verse& a, const Verse& b) { return a.verse < b.verse; });
+    return verses;
+}
+
 bool BibleData::verseExists(const std::string& book, int chapter, int verse) const {
     for (const auto& v : m_verses) {
         if (v.book == book && v.chapter == chapter && v.verse == verse) {

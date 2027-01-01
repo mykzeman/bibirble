@@ -478,3 +478,11 @@ Settings has a Bible version picker: World English Bible (default), King James V
 ## The game's pillars
 
 - `docs/PILLARS.md` writes down what the game is for: get people to read the Bible, not a competition, and not just narrowing down the digits. `README.md` and `AGENTS.md` point to it, so new features get checked against it.
+
+## Version 0.7.2 alpha: Fitting the game to its pillars
+
+- When a Daily, Random or Michael Event game ends, "Read the whole chapter" opens the chapter the verse is from, in the same Bible version, with the verse in bold (`src/ChapterDialog.cpp`, `BibleData::getChapter()`). R18 verses are left out, with a note, unless R18 mode is on.
+- The reader shows every verse, also the ones too short to be puzzles, like "Jesus wept." (John 11:35). `tools/sort.py` puts those in `data/chapter_extras.json`; the puzzles and seeds are the same as before.
+- The score no longer gives points for finding numbers, since the game isn't about narrowing down the digits. A first-try win is 100%, every wrong guess costs 10%, and running out of guesses is 0% (`ScorePercent()` in `src/GuessColor.h`).
+- The share text says "Can you find this verse?" instead of "Could you beat this score?", since the game isn't a competition. The Michael Event's says "Can you write out this verse?".
+- Bibirble-web has the same changes (`scripts/chapter.js`, `calcScore()` in `scripts/submit.js`). Tests: `TestScore` and `TestChapter` in `tests/story_tests.cpp`.

@@ -27,6 +27,10 @@ bool ReadStoryMapText(std::string& out);
 // ENABLE list). A copy on disk wins, like the others.
 bool ReadWordListText(std::string& out);
 
+// The verses too short to be puzzles, for the chapter reader
+// (data/chapter_extras.json, built by tools/sort.py). A copy on disk wins.
+bool ReadChapterExtrasText(std::string& out);
+
 // The Story Mode map picture (data/story_map.png: the Bible lands, from Rome
 // to Persia) that the levels' regions are pinned on. A copy on disk wins.
 bool ReadStoryMapImage(std::string& out);

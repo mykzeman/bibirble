@@ -89,14 +89,13 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
 }
 
 int GameState::Score() const {
-    std::vector<std::vector<ScoreSquare>> rows;
-    for (const auto& record : history) {
-        rows.push_back({{"book", record.bookColor}});
-        for (size_t i = 0; i < record.digitColors.size(); ++i) {
-            rows.back().push_back({record.digitGuesses[i], record.digitColors[i]});
-        }
-    }
-    return ScorePercent(rows);
+    return ScorePercent(static_cast<int>(history.size()), Won());
+}
+
+bool GameState::Won() const {
+    return !history.empty() && history.back().bookColor == GuessColor::Green &&
+        std::all_of(history.back().digitColors.begin(), history.back().digitColors.end(),
+                    [](GuessColor c) { return c == GuessColor::Green; });
 }
 
 std::string GameState::BuildShareText(const std::string& versionName) const {
@@ -106,9 +105,6 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
         for (GuessColor color : record.digitColors) line += EmojiFor(color);
         lines.push_back(line);
     }
-    const bool solved = !history.empty() && history.back().bookColor == GuessColor::Green &&
-        std::all_of(history.back().digitColors.begin(), history.back().digitColors.end(),
-                    [](GuessColor c) { return c == GuessColor::Green; });
 
     std::ostringstream out;
     out << "Bibirble ";
@@ -118,11 +114,11 @@ std::string GameState::BuildShareText(const std::string& versionName) const {
     if (!versionName.empty()) out << " " << versionName;
     if (season == Season::Christmas) out << " \xF0\x9F\x8E\x84";  // 🎄
     if (season == Season::Lent) out << " \xE2\x9C\x9D\xEF\xB8\x8F";  // ✝️
-    out << " " << (solved ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
+    out << " " << (Won() ? std::to_string(lines.size()) : std::string("X")) << "/7" << (hardMode ? "*" : "");
     out << "\n\n";
     for (const auto& line : lines) out << line << "\n";
     out << "\nScore: " << Score() << "%\n";
-    out << "Could you beat this score?\n";
+    out << "Can you find this verse?\n";
     out << "Play: " << ShareLink() << "\n";
     out << "Download: " << kDownloadUrl;
     return out.str();

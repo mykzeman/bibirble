@@ -21,6 +21,9 @@ public:
     // Called after every try, to save the game.
     void SetOnGuess(Callback cb) { m_onGuess = std::move(cb); }
 
+    // "Read the whole chapter", once the game is over.
+    void SetOnReadChapter(Callback cb) { m_onReadChapter = std::move(cb); }
+
     // game must outlive the screen (it lives in BibirbleWindow).
     void Show(MichaelGame& game, const wxString& title, const wxString& notice);
     using wxPanel::Show;
@@ -41,6 +44,7 @@ private:
     wxString m_notice;
     Callback m_onBack;
     Callback m_onGuess;
+    Callback m_onReadChapter;
     wxScrolledWindow* m_page = nullptr;
     wxPanel* m_keyboard = nullptr;
     wxStaticText* m_status = nullptr;

@@ -173,15 +173,7 @@ bool MichaelGame::Won() const {
 }
 
 int MichaelGame::Score() const {
-    std::vector<std::vector<ScoreSquare>> rows;
-    for (size_t g = 0; g < guesses.size(); ++g) {
-        const auto clues = Clues(g);
-        rows.emplace_back();
-        for (size_t i = 0; i < clues.size(); ++i) {
-            rows.back().push_back({i < guesses[g].size() ? PlainWord(guesses[g][i]) : "", clues[i]});
-        }
-    }
-    return ScorePercent(rows);
+    return ScorePercent(static_cast<int>(guesses.size()), Won());
 }
 
 std::string MichaelGame::ShareText() const {
@@ -191,7 +183,7 @@ std::string MichaelGame::ShareText() const {
         for (GuessColor c : Clues(g)) out += EmojiFor(c);
         out += "\n";
     }
-    return out + "\nScore: " + std::to_string(Score()) + "%\nCould you beat this score?\nPlay: " +
+    return out + "\nScore: " + std::to_string(Score()) + "%\nCan you write out this verse?\nPlay: " +
            GameState::kSiteUrl + "\nDownload: " + GameState::kDownloadUrl;
 }
 

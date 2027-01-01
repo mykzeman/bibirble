@@ -16,6 +16,7 @@ src/
 ├── StoryWorldMap.h/cpp      # The full-screen Bible-lands map: pins, drag/zoom, arrow pad, Main Menu and stars
 ├── SettingsScreen.h/cpp     # Hard Mode + Useful verses toggles, seed entry/randomize/readout
 ├── GameRow.h/cpp            # Bible verse input row component (its book list draws itself, so its colour shows)
+├── ChapterDialog.h/cpp      # "Read the whole chapter" after a game (matches Bibirble-web's chapter.js)
 ├── ColourGuideDialog.h/cpp  # "What the colours mean" pop-up (first game, and the game's button)
 ├── GameState.h/cpp          # Single source of truth: mode, seed, stage, history, Hard Mode, share text
 ├── GuessColor.h             # Canonical Gray/Yellow/Green result enum (shown black/tan/brown)
@@ -236,10 +237,10 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
+- **Read the whole chapter**: when a game ends, a button opens the whole chapter the verse is from, in the same
+  Bible version, with the verse in bold. R18 verses are left out unless R18 mode is on. (`src/ChapterDialog.cpp`)
 - **Score**: every Daily and Random game ends with a percentage. A first-try win is 100%, and every wrong guess
-  costs 10%. Finding the verse's different numbers and its book early wins back up to 9%: each number counts once,
-  even if it's in the reference twice, and tan counts half. Fewer guesses always scores more, and running out of
-  guesses is 0%. It shows in the end message, under the
+  costs 10%. Running out of guesses is 0%. It shows in the end message, under the
   verse and in the share text. Story Mode has stars instead. (`GameState::Score()`)
 - **The 40 days of Lent**: from Ash Wednesday to Easter Sunday the app turns deep red, like the blood of the Lamb, and the Dailies tell one
   story in order, from "to dust you shall return" (Genesis 3:19) to the empty tomb (Matthew 28:6). Sundays aren't
