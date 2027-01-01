@@ -58,8 +58,8 @@ public:
 
     // The score out of 100: every brown (green) square counts 1 and every tan
     // (yellow) one a half, divided by all the squares in the rows played.
-    // Rows never played don't count, so a first-try win is 100. Rounded to a
-    // whole number, the same as the web version's calcScore() in submit.js.
+    // Rows never played don't count, so a first-try win is 100. A game
+    // that isn't won scores 0. Rounded to a whole number, the same as the web version's calcScore() in submit.js.
     int Score() const;
 
     // Spoiler-free share text, the same as the web version's: a title line

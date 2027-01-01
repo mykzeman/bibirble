@@ -455,3 +455,9 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - This year, 2026, it ends on December 30 instead, so it stops after today rather than going back in time.
 - The banner says "this season" in place of "this month", and the Settings and What's New text no longer say December.
 - Bibirble-web has the same change (`christmasLastDay()` in `scripts/season.js`). Tests: `TestSeasons` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: No points for a loss, and love on March 31
+
+- Running out of guesses now scores 0. Before, a lost game still got points for its brown and tan squares. This goes for the Daily, Random games and the Michael Event, in the end message, under the verse and in the share text (`ScoreOutOf100()` in `src/GuessColor.h`). A win scores the same as before.
+- The Michael Event's verse on March 31 is always 1 Corinthians 13:13, from the love chapter (`PickMichaelVerse()` in `src/MichaelEvent.cpp`). The other three days still get any verse in the Bible.
+- Bibirble-web has the same changes (`calcScore()` in `scripts/submit.js`, `pickMichaelVerse()` in `scripts/michael.js`). Tests: `TestScore` and `TestMichael` in `tests/story_tests.cpp`.

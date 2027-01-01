@@ -40,6 +40,10 @@ int MichaelDay(int64_t utcSeconds, int& year) {
 }
 
 int PickMichaelVerse(const BibleData& web, int year, int day, bool allowMature) {
+    if (day == 2) {  // March 31: the love chapter
+        const int love = web.findStdRef("1corinthians", 13, 13);
+        if (love >= 0) return love;
+    }
     const std::string key = "michael " + std::to_string(year) + "-" + std::to_string(day);
     return web.pickByKey(HashStringToInt(key), web.getCandidateIndices(false, allowMature));
 }
@@ -169,12 +173,9 @@ bool MichaelGame::Won() const {
 }
 
 int MichaelGame::Score() const {
-    std::vector<GuessColor> squares;
-    for (size_t g = 0; g < guesses.size(); ++g) {
-        const auto clues = Clues(g);
-        squares.insert(squares.end(), clues.begin(), clues.end());
-    }
-    return ScoreOutOf100(squares);
+    std::vector<std::vector<GuessColor>> rows;
+    for (size_t g = 0; g < guesses.size(); ++g) rows.push_back(Clues(g));
+    return ScoreOutOf100(rows);
 }
 
 std::string MichaelGame::ShareText() const {

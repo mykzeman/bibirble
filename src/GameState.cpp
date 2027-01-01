@@ -89,12 +89,12 @@ std::string GameState::CheckHardModeViolation(const std::string& bookGuess,
 }
 
 int GameState::Score() const {
-    std::vector<GuessColor> squares;
+    std::vector<std::vector<GuessColor>> rows;
     for (const auto& record : history) {
-        squares.push_back(record.bookColor);
-        squares.insert(squares.end(), record.digitColors.begin(), record.digitColors.end());
+        rows.push_back({record.bookColor});
+        rows.back().insert(rows.back().end(), record.digitColors.begin(), record.digitColors.end());
     }
-    return ScoreOutOf100(squares);
+    return ScoreOutOf100(rows);
 }
 
 std::string GameState::BuildShareText(const std::string& versionName) const {

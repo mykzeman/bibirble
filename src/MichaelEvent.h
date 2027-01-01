@@ -21,7 +21,8 @@
 int MichaelDay(int64_t utcSeconds, int& year);
 
 // Which verse a day uses: any verse in the World English Bible (web), mature
-// ones only with allowMature. Returns its index.
+// ones only with allowMature. March 31 (day 2) is always 1 Corinthians 13:13, from
+// the love chapter. Returns its index.
 int PickMichaelVerse(const BibleData& web, int year, int day, bool allowMature);
 
 // Just a word's letters and digits, small: capitals and accents never matter.

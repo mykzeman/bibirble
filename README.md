@@ -234,7 +234,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
 - **Score**: every Daily and Random game ends with a score out of 100: the brown squares plus half the tan
-  squares, divided by all the squares you played. A first-try win is 100. It shows in the end message, under the
+  squares, divided by all the squares you played. A first-try win is 100, and running out of guesses is 0. It shows in the end message, under the
   verse and in the share text. Story Mode has stars instead. (`GameState::Score()`)
 - **The 40 days of Lent**: from Ash Wednesday to Easter Sunday the app turns deep red, like the blood of the Lamb, and the Dailies tell one
   story in order, from "to dust you shall return" (Genesis 3:19) to the empty tomb (Matthew 28:6). Sundays aren't
@@ -243,7 +243,7 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   (`src/LentVerses.h`, `LentPosition()` in `src/SeededRandom.cpp`)
 - **The Michael Event**: from March 30 to April 2, New Zealand time, the menu has Bibirble in reverse. You get the
   reference and write out the verse in 7 tries, and every word turns brown, tan or black. Punctuation counts: the
-  right word with the wrong punctuation is tan. It can be any verse in the Bible. It has its own keyboard, with the letters placed for the least thumb travel over the whole Bible, and it
+  right word with the wrong punctuation is tan. It can be any verse in the Bible, but March 31 is always 1 Corinthians 13:13. It has its own keyboard, with the letters placed for the least thumb travel over the whole Bible, and it
   wears Lent's red. Leaving keeps your guesses. (`src/MichaelEvent.cpp`, `src/MichaelScreen.cpp`)
 - **Share**: a spoiler-free emoji grid (🟫/🟨/⬛) with the mode, version, guesses and score, copied to
   the clipboard (the same text as the web version). It ends with a link to play on bibirble.app (a Random

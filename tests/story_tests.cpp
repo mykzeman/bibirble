@@ -435,12 +435,15 @@ void TestScore() {
     state.history = {row(X, {X, X, X, X})};
     CHECK(state.Score() == 0);
     state.history = {row(T, {T, T, T, T})};
-    CHECK(state.Score() == 50);
+    CHECK(state.Score() == 0);  // not won, so no points
     state.history = {row(T, {X, B, T, X}), row(B, {B, B, B, B})};
     CHECK(state.Score() == 70);  // (6 + 1) / 10
     CHECK(state.BuildShareText("WEB").find("\nScore: 70/100\n") != std::string::npos);
-    state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X})};
-    CHECK(state.Score() == 3);  // 2.5 rounds up
+    state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X}), row(B, {B, B, B, B})};
+    CHECK(state.Score() == 28);  // 27.5 rounds up
+    state.history.assign(7, row(B, {B, B, B, X}));
+    CHECK(state.Score() == 0);  // out of guesses, however close
+    CHECK(state.BuildShareText("WEB").find("\nScore: 0/100\n") != std::string::npos);
 }
 
 // A finished game shows the whole verse, even when its words don't split
@@ -516,7 +519,9 @@ void TestMichael(const BibleData& bible) {
             picks.insert(i);
         }
     }
-    CHECK(picks.size() > 195);  // spread over the whole Bible
+    CHECK(picks.size() > 147);  // spread over the whole Bible, except March 31
+    CHECK(PickMichaelVerse(bible, 2027, 2, false) == bible.findStdRef("1corinthians", 13, 13));
+    CHECK(PickMichaelVerse(bible, 2040, 2, true) == bible.findStdRef("1corinthians", 13, 13));
 
     CHECK(PlainWord("\xE2\x80\x9C" "Don\xE2\x80\x99t,") == "dont" && PlainWord("C\xC3\xA6sar") == "caesar");
     const auto words = SplitWords("Yes\xE2\x80\x94the LORD -- he is God.");
@@ -537,11 +542,13 @@ void TestMichael(const BibleData& bible) {
     game.date = "2027-03-30";
     game.versionShort = "WEB";
     game.guesses = {{"love", "is", ""}};
-    CHECK(!game.Over() && game.Score() == 50);
+    CHECK(!game.Over() && game.Score() == 0);
     game.guesses.push_back({"god", "is", "love."});
     CHECK(game.Won() && game.Over() && game.Score() == 75);
     CHECK(game.ShareText().rfind("Bibirble Michael Event 2027-03-30 WEB 2/7\n\n", 0) == 0);
     CHECK(game.ShareText().find("love") == std::string::npos);
+    game.guesses.assign(MichaelGame::kTries, {"god", "is", "love"});
+    CHECK(!game.Won() && game.Over() && game.Score() == 0);  // out of tries
 }
 }  // namespace
 
