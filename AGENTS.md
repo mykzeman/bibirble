@@ -4,6 +4,8 @@
 
 **Bibirble** is a Bible verse guessing game built with C++ and wxWidgets. Players see partial Bible verse text and must guess the book, chapter, and verse reference. The game has a progressive reveal system with difficulty stages.
 
+The game's pillars are in `docs/PILLARS.md`: get people to read the Bible, not a competition, and not just narrowing down the digits. Check new features against them.
+
 ## Architecture
 
 ### Core Data Flow

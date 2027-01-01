@@ -2,6 +2,9 @@
 
 A Bible verse guessing game built with C++ and wxWidgets.
 
+It's here to get people to read the Bible. It isn't a competition, and it shouldn't be just narrowing down digits
+(`docs/PILLARS.md`).
+
 ## Project Structure
 
 ```

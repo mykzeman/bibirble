@@ -474,3 +474,7 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - The up to 9% won back after wrong guesses now comes from the verse's different numbers and its book, instead of every square. Each number counts once, so the second 1 in Hosea 11:09 adds nothing, and tan counts half (`ScorePercent()` in `src/GuessColor.h`, which replaces `ScoreOutOf100()`).
 - Finding a number early is worth more than finding it late. Every wrong guess still costs 10%, so fewer guesses always scores more.
 - The Michael Event counts the verse's different words the same way. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.
+
+## The game's pillars
+
+- `docs/PILLARS.md` writes down what the game is for: get people to read the Bible, not a competition, and not just narrowing down the digits. `README.md` and `AGENTS.md` point to it, so new features get checked against it.
