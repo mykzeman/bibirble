@@ -56,10 +56,9 @@ public:
     // its traditional author ("Moses", "Paul"), like the web version.
     std::string BookGroup(const std::string& book, const BibleData& data) const;
 
-    // The score out of 100: every brown (green) square counts 1 and every tan
-    // (yellow) one a half, divided by all the squares in the rows played.
-    // Rows never played don't count, so a first-try win is 100. A game
-    // that isn't won scores 0. Rounded to a whole number, the same as the web version's calcScore() in submit.js.
+    // The score out of 100 (ScoreOutOf100() in GuessColor.h): 10 off for every
+    // wrong guess, up to 9 back for their brown and tan squares, and 0 if the
+    // game isn't won.
     int Score() const;
 
     // Spoiler-free share text, the same as the web version's: a title line

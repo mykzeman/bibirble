@@ -233,8 +233,9 @@ CMake embeds every `bibles/*.json.gz` by itself. Building needs zlib (it comes w
   repo's GitHub Releases, and if there's a newer one it offers Update now, Later or Skip this version. Update
   now downloads the new program, swaps it in for the old one and restarts. Settings shows the version, can turn
   the check off, and has a Check for updates now button. (`src/Updater.h/cpp`, `src/AppVersion.h/cpp`)
-- **Score**: every Daily and Random game ends with a score out of 100: the brown squares plus half the tan
-  squares, divided by all the squares you played. A first-try win is 100, and running out of guesses is 0. It shows in the end message, under the
+- **Score**: every Daily and Random game ends with a score out of 100. A first-try win is 100, and every
+  wrong guess costs 10. Brown and tan squares in your wrong guesses win back up to 9, so fewer guesses always
+  scores more. Running out of guesses is 0. It shows in the end message, under the
   verse and in the share text. Story Mode has stars instead. (`GameState::Score()`)
 - **The 40 days of Lent**: from Ash Wednesday to Easter Sunday the app turns deep red, like the blood of the Lamb, and the Dailies tell one
   story in order, from "to dust you shall return" (Genesis 3:19) to the empty tomb (Matthew 28:6). Sundays aren't

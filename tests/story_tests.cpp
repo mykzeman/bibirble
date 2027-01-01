@@ -437,10 +437,21 @@ void TestScore() {
     state.history = {row(T, {T, T, T, T})};
     CHECK(state.Score() == 0);  // not won, so no points
     state.history = {row(T, {X, B, T, X}), row(B, {B, B, B, B})};
-    CHECK(state.Score() == 70);  // (6 + 1) / 10
-    CHECK(state.BuildShareText("WEB").find("\nScore: 70/100\n") != std::string::npos);
+    CHECK(state.Score() == 94);  // 90 + 9 * 2 / 5
+    CHECK(state.BuildShareText("WEB").find("\nScore: 94/100\n") != std::string::npos);
     state.history = {row(X, {X, X, X, X}), row(X, {X, X, X, X}), row(T, {X, X, X, X}), row(B, {B, B, B, B})};
-    CHECK(state.Score() == 28);  // 27.5 rounds up
+    CHECK(state.Score() == 70);  // three wrong guesses
+    // Even the closest misses score less than a win with one guess fewer.
+    const GuessRecord miss = row(X, {X, X, X, X}), close = row(B, {B, B, B, X}), right = row(B, {B, B, B, B});
+    for (int wrong = 1; wrong < 7; ++wrong) {
+        state.history.assign(wrong, close);
+        state.history.push_back(right);
+        const int best = state.Score();
+        CHECK(best == 107 - 10 * wrong);
+        state.history.assign(wrong - 1, miss);
+        state.history.push_back(right);
+        CHECK(state.Score() == 110 - 10 * wrong && state.Score() > best);
+    }
     state.history.assign(7, row(B, {B, B, B, X}));
     CHECK(state.Score() == 0);  // out of guesses, however close
     CHECK(state.BuildShareText("WEB").find("\nScore: 0/100\n") != std::string::npos);
@@ -544,7 +555,7 @@ void TestMichael(const BibleData& bible) {
     game.guesses = {{"love", "is", ""}};
     CHECK(!game.Over() && game.Score() == 0);
     game.guesses.push_back({"god", "is", "love."});
-    CHECK(game.Won() && game.Over() && game.Score() == 75);
+    CHECK(game.Won() && game.Over() && game.Score() == 95);
     CHECK(game.ShareText().rfind("Bibirble Michael Event 2027-03-30 WEB 2/7\n\n", 0) == 0);
     CHECK(game.ShareText().find("love") == std::string::npos);
     game.guesses.assign(MichaelGame::kTries, {"god", "is", "love"});

@@ -461,3 +461,9 @@ Settings has a Bible version picker: World English Bible (default), King James V
 - Running out of guesses now scores 0. Before, a lost game still got points for its brown and tan squares. This goes for the Daily, Random games and the Michael Event, in the end message, under the verse and in the share text (`ScoreOutOf100()` in `src/GuessColor.h`). A win scores the same as before.
 - The Michael Event's verse on March 31 is always 1 Corinthians 13:13, from the love chapter (`PickMichaelVerse()` in `src/MichaelEvent.cpp`). The other three days still get any verse in the Bible.
 - Bibirble-web has the same changes (`calcScore()` in `scripts/submit.js`, `pickMichaelVerse()` in `scripts/michael.js`). Tests: `TestScore` and `TestMichael` in `tests/story_tests.cpp`.
+
+## Version 0.7.2 alpha: Fewer guesses, more points
+
+- A win in 3 guesses could score only 53, because every square of every guess was averaged. Now a first-try win is 100 and every wrong guess costs 10, and the brown and tan squares in the wrong guesses win back up to 9 (`ScoreOutOf100()` in `src/GuessColor.h`). That same game now scores 83.
+- A win in fewer guesses always beats one in more. A win on the last guess still gets at least 40, and running out of guesses is 0.
+- It goes for the Daily, Random games and the Michael Event. Bibirble-web has the same sum (`calcScore()` in `scripts/submit.js`). Tests: `TestScore` in `tests/story_tests.cpp`.
